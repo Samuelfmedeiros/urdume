@@ -177,12 +177,37 @@ def _patch_intake(tmp: str) -> None:
     os.makedirs(intake.config_gerar.CONFIG_DIR, exist_ok=True)
     intake.PENDENCIAS = os.path.join(tmp, "pend.jsonl")
     intake.APPROVALS = os.path.join(tmp, "appr.jsonl")
+    intake.APPROVALS_CANONICO = os.path.join(tmp, "approvals-observe.jsonl")
     os.environ["ROGER_INTAKE_AUTOLAUNCH"] = "1"
 
 
 def _unpatch_intake() -> None:
     intake.host_gate.pode_lancar = host_gate.pode_lancar
     intake.config_gerar.CONFIG_DIR = config_gerar.CONFIG_DIR
+
+
+def t7_approvals_canonico() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        _patch_intake(tmp)
+        try:
+            intake.registrar_approvals(carregar_piloto())
+            regs = [json.loads(l) for l in
+                    open(intake.APPROVALS_CANONICO, encoding="utf-8")
+                    .read().splitlines()]
+            formato_ok = (len(regs) == 1 and regs[0]["project"] == "focinho-3d"
+                          and regs[0]["human_decision"] is None
+                          and regs[0]["fingerprint"]
+                          and regs[0]["modo"] == "observe")
+            # idempotente: 2a chamada nao duplica no canonico
+            intake.registrar_approvals(carregar_piloto())
+            regs2 = [json.loads(l) for l in
+                     open(intake.APPROVALS_CANONICO, encoding="utf-8")
+                     .read().splitlines()]
+            caso("7 approvals no store canonico (formato + fingerprint + "
+                 "idempotente)", formato_ok and len(regs2) == 1,
+                 f"regs={len(regs)} regs2={len(regs2)}")
+        finally:
+            _unpatch_intake()
 
 
 def main() -> int:
@@ -192,6 +217,7 @@ def main() -> int:
     t4_host_gate()
     t5_intake_completo()
     t6_intake_aborta()
+    t7_approvals_canonico()
     passou = sum(1 for ok, _ in RESULTADOS if ok)
     print(f"\nTOTAL: {passou}/{len(RESULTADOS)} casos")
     return 0 if passou == len(RESULTADOS) else 1

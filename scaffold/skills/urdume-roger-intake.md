@@ -24,8 +24,11 @@ transforma um objetivo do Samuel/humano em **brief especificado** que alimenta o
 5. **Rodar intake** — `python3 scaffold/corredor/intake.py <brief.json>`
    - lança a campanha via `roger_campaign_launch.py <slug> [threshold]`;
    - `--no-launch` só prepara; `ROGER_INTAKE_AUTOLAUNCH=0` revoga o auto-launch;
-   - approvals (`human_decisions`) ficam `held` em
-     `~/.hermes/state/urdume-intake-approvals.jsonl`.
+   - approvals (`human_decisions`) são gravados em **DOIS** lugares:
+     - **canônico** `~/.hermes/state/loop/approvals-observe.jsonl` (formato do
+       `roger-approvals-review`, com `fingerprint`) — é aqui que você decide;
+     - espelho do corredor `~/.hermes/state/urdume-intake-approvals.jsonl`
+       (rastreio, idempotente por fingerprint).
 
 ## O brief (regras que o validador impõe)
 
@@ -64,5 +67,12 @@ com a medição (load/MB) — é card, não silêncio.
 ## Testes
 
 ```bash
-python3 scaffold/corredor/test_corredor.py   # 8 casos: validador, merge, tiers, E2E
+python3 scaffold/corredor/test_corredor.py   # 9 casos: validador, merge, tiers, E2E, approvals canônico
+```
+
+## Decidir um approval (como o Samuel)
+
+```bash
+python3 ~/.hermes/scripts/roger-approvals-review.py --tail      # ver pendentes + fingerprint
+python3 ~/.hermes/scripts/roger-approvals-review.py --decide <fingerprint> approve|reject
 ```

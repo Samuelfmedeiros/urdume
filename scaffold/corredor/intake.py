@@ -32,6 +32,32 @@ from brief_validar import validar  # noqa: E402
 LAUNCHER = os.path.expanduser("~/.hermes/scripts/roger_campaign_launch.py")
 PENDENCIAS = os.path.expanduser("~/.hermes/state/urdume-intake-pendentes.jsonl")
 APPROVALS = os.path.expanduser("~/.hermes/state/urdume-intake-approvals.jsonl")
+# store canonico do roger-approvals-review (formato medido no escritor do
+# loop_orchestrator_unified: fingerprint sha1[:12] + human_decision)
+APPROVALS_CANONICO = os.path.join(
+    os.environ.get("HERMES", os.path.expanduser("~/.hermes")),
+    "state", "loop", "approvals-observe.jsonl")
+
+
+def _fingerprint(*partes) -> str:
+    import hashlib
+    return hashlib.sha1(json.dumps(list(partes), sort_keys=True,
+                                   default=str, ensure_ascii=False)
+                        .encode("utf-8")).hexdigest()[:12]
+
+
+def _fingerprints_existentes(path: str) -> set:
+    fps: set = set()
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as fh:
+            for linha in fh:
+                try:
+                    reg = json.loads(linha)
+                    if isinstance(reg, dict) and reg.get("fingerprint"):
+                        fps.add(reg["fingerprint"])
+                except ValueError:
+                    continue
+    return fps
 
 
 def _agora() -> str:
@@ -57,15 +83,38 @@ def registrar_pendente(brief: dict, motivo: str, tier: dict) -> None:
 
 
 def registrar_approvals(brief: dict) -> list[str]:
+    """Grava as human_decisions do brief nos DOIS stores:
+    - o canônico do roger-approvals-review (com fingerprint — o --decide
+      funciona direto nele), idempotente por fingerprint;
+    - o espelho do corredor (rastreio próprio).
+    """
     ids: list[str] = []
+    slug = brief["alvo"]["projeto_config"]
+    fps_canonicas = _fingerprints_existentes(APPROVALS_CANONICO)
     for hd in brief.get("human_decisions", []):
+        fp = _fingerprint(slug, hd["id"], hd["pergunta"])
+        if fp not in fps_canonicas:
+            _anexar(APPROVALS_CANONICO, {
+                "ts": _agora(),
+                "project": slug,
+                "modo": "observe",
+                "decisao": hd["pergunta"],
+                "seats": [],
+                "motivos": ["urdume-brief:" + hd["id"]],
+                "fingerprint": fp,
+                "human_decision": None,
+                "acoes": {"aprovou": False, "push": False,
+                          "merge": False, "deploy": False},
+            })
+            fps_canonicas.add(fp)
         _anexar(APPROVALS, {
             "ts": _agora(),
-            "slug": brief["alvo"]["projeto_config"],
+            "slug": slug,
             "id": hd["id"],
             "pergunta": hd["pergunta"],
             "opcoes": hd.get("opcoes", []),
             "estado": hd.get("estado", "held"),
+            "fingerprint": fp,
         })
         ids.append(hd["id"])
     return ids

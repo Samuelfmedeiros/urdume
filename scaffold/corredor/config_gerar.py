@@ -95,6 +95,9 @@ def mesclar(brief: dict, dry_run: bool = False) -> tuple[dict, list[str]]:
     if "threshold" not in cfg:
         cfg["threshold"] = 100
         mudancas.append("threshold default 100")
+    if not cfg.get("path"):
+        cfg["path"] = brief["alvo"]["path"]
+        mudancas.append("path do projeto definido")
     return cfg, mudancas
 
 

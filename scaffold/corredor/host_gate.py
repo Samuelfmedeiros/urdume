@@ -8,7 +8,10 @@ RAM crítica impede. Este gate materializa os três tiers:
 
   cheio     load1 < 40   e avail >= 8G    -> paralelismo 2 (padrão)
   economico load1 < 120  e avail >= 2.5G  -> paralelismo 1, modelo leve
-  critico   qualquer outro estado          -> ABORTA (fail-closed) + card
+  aperto    load1 < 120  e avail >= 2.0G  -> paralelismo 1, modelo leve,
+                                              COM log de exceção (autorizado
+                                              pelo Samuel 07/12, card #3556)
+   critico   qualquer outro estado          -> ABORTA (fail-closed) + card
 
 Medição sempre na hora (nada de cache): /proc/loadavg + /proc/meminfo.
 
@@ -24,6 +27,7 @@ LIMITE_LOAD_CHEIO = 40.0
 LIMITE_LOAD_ECONOMICO = 120.0
 LIMITE_RAM_CHEIO_MB = 8192
 LIMITE_RAM_ECONOMICO_MB = 2560
+LIMITE_RAM_APERTO_MB = 2048
 
 
 def medir() -> tuple[float, int]:
@@ -53,6 +57,13 @@ def classificar(load1: float, avail_mb: int) -> dict:
                 "motivo": f"load {load1:.1f} < {LIMITE_LOAD_ECONOMICO}, "
                           f"{avail_mb} MB >= {LIMITE_RAM_ECONOMICO_MB} MB "
                           "(modo econômico: paralelismo 1, modelo leve)"}
+    if load1 < LIMITE_LOAD_ECONOMICO and avail_mb >= LIMITE_RAM_APERTO_MB:
+        return {"tier": "aperto", "paralelismo": 1, "modelo": "leve",
+                "excecao": True,
+                "motivo": (f"load {load1:.1f} < {LIMITE_LOAD_ECONOMICO}, "
+                           f"{avail_mb} MB >= {LIMITE_RAM_APERTO_MB} MB "
+                           "(APERTO autorizado pelo Samuel 07/12: paralelismo 1, "
+                           "modelo leve, log de exceção obrigatório)")}
     return {"tier": "critico", "paralelismo": 0, "modelo": "nenhum",
             "motivo": f"load {load1:.1f}, {avail_mb} MB disponíveis — "
                       f"mínimo para econômico é {LIMITE_RAM_ECONOMICO_MB} MB; "

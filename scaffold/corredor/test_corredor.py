@@ -102,6 +102,19 @@ def t3_config_merge() -> None:
                  and len(derivadas) == 2 and cmd_ok)
             caso("3b config idempotente (2a rodada nao duplica)",
                  sem_duplicata and len(ids) == 3)
+
+            # regressao do launch: config sem 'path' (launcher exige) ->
+            # gerador preenche a partir do alvo do brief
+            with open(os.path.join(cfg_dir, "sem-path.json"), "w",
+                      encoding="utf-8") as fh:
+                json.dump({"claims": []}, fh)
+            b2 = carregar_piloto()
+            b2["alvo"] = dict(b2["alvo"], projeto_config="sem-path")
+            config_gerar.gravar(b2)
+            cfg3 = json.load(open(os.path.join(cfg_dir, "sem-path.json"),
+                                  encoding="utf-8"))
+            caso("3c config sem path recebe alvo.path (regressao do launcher)",
+                 cfg3.get("path") == b2["alvo"]["path"], str(cfg3.get("path")))
         finally:
             config_gerar.CONFIG_DIR = antigo_dir
 
@@ -110,13 +123,55 @@ def t3_config_merge() -> None:
 def t4_host_gate() -> None:
     r_cheio = host_gate.classificar(10.0, 10000)
     r_econ = host_gate.classificar(80.0, 3000)
+    r_aperto = host_gate.classificar(60.0, 2200)
     r_crit_load = host_gate.classificar(200.0, 1000)
     r_crit_ram = host_gate.classificar(10.0, 1000)
-    caso("4 host_gate: cheio(par 2)/economico(par 1)/critico(aborta)",
+    caso("4 host_gate: cheio(par 2)/economico(par 1)/aperto(par 1+excecao)/critico(aborta)",
          r_cheio["tier"] == "cheio" and r_cheio["paralelismo"] == 2
          and r_econ["tier"] == "economico" and r_econ["paralelismo"] == 1
+         and r_aperto["tier"] == "aperto" and r_aperto["paralelismo"] == 1
+         and r_aperto.get("excecao") is True
          and r_crit_load["tier"] == "critico" and r_crit_load["paralelismo"] == 0
-         and r_crit_ram["tier"] == "critico")
+         and r_crit_ram["tier"] == "critico", str(r_aperto))
+
+
+def t8_aperto_registra_excecao() -> None:
+    """Tier aperto lança, MAS o log de exceção é obrigatório (card #3556)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        _patch_intake(tmp)
+        orig_run = subprocess.run
+        chamado = {}
+
+        def stub_run(args, **kw):
+            chamado["args"] = args
+            return subprocess.CompletedProcess(args, 0, "campanha lancada", "")
+
+        subprocess.run = stub_run
+        old_launcher = intake.LAUNCHER
+        intake.LAUNCHER = "/bin/true"
+        try:
+            # força tier aperto
+            orig_gate = intake.host_gate.pode_lancar
+            intake.host_gate.pode_lancar = lambda: (
+                True, {"tier": "aperto", "paralelismo": 1, "excecao": True,
+                       "load1": 57.0, "avail_mb": 2200,
+                       "motivo": "teste aperto"})
+            rc = intake.main(["intake.py", BRIEF_PILOTO])
+            excs = []
+            if os.path.exists(intake.EXCECOES):
+                excs = [json.loads(l) for l in
+                        open(intake.EXCECOES, encoding="utf-8")
+                        .read().splitlines()]
+            caso("8 tier aperto registra exceção antes do launch",
+                 rc == 0 and chamado.get("args") and len(excs) == 1
+                 and excs[0]["slug"] == "focinho-3d"
+                 and "#3556" in excs[0]["autorizacao"],
+                 f"rc={rc} excs={len(excs)}")
+        finally:
+            subprocess.run = orig_run
+            intake.LAUNCHER = old_launcher
+            intake.host_gate.pode_lancar = orig_gate
+            _unpatch_intake()
 
 
 # ---------- 5. intake E2E: fluxo completo ----------
@@ -178,6 +233,7 @@ def _patch_intake(tmp: str) -> None:
     intake.PENDENCIAS = os.path.join(tmp, "pend.jsonl")
     intake.APPROVALS = os.path.join(tmp, "appr.jsonl")
     intake.APPROVALS_CANONICO = os.path.join(tmp, "approvals-observe.jsonl")
+    intake.EXCECOES = os.path.join(tmp, "excecoes.jsonl")
     os.environ["ROGER_INTAKE_AUTOLAUNCH"] = "1"
 
 
@@ -218,6 +274,7 @@ def main() -> int:
     t5_intake_completo()
     t6_intake_aborta()
     t7_approvals_canonico()
+    t8_aperto_registra_excecao()
     passou = sum(1 for ok, _ in RESULTADOS if ok)
     print(f"\nTOTAL: {passou}/{len(RESULTADOS)} casos")
     return 0 if passou == len(RESULTADOS) else 1

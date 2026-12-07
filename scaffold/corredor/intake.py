@@ -32,6 +32,7 @@ from brief_validar import validar  # noqa: E402
 LAUNCHER = os.path.expanduser("~/.hermes/scripts/roger_campaign_launch.py")
 PENDENCIAS = os.path.expanduser("~/.hermes/state/urdume-intake-pendentes.jsonl")
 APPROVALS = os.path.expanduser("~/.hermes/state/urdume-intake-approvals.jsonl")
+EXCECOES = os.path.expanduser("~/.hermes/state/urdume-intake-excecoes.jsonl")
 # store canonico do roger-approvals-review (formato medido no escritor do
 # loop_orchestrator_unified: fingerprint sha1[:12] + human_decision)
 APPROVALS_CANONICO = os.path.join(
@@ -170,6 +171,20 @@ def main(argv: list[str]) -> int:
 
     # 5. launch
     autolaunch = os.environ.get("ROGER_INTAKE_AUTOLAUNCH", "1") != "0"
+    # tier aperto: exceção autorizada pelo Samuel (card #3556) — log OBRIGATÓRIO
+    # antes de lançar, para a ficha da campanha mostrar por que lançou no aperto.
+    if tier.get("tier") == "aperto" and not (dry or no_launch) and autolaunch:
+        _anexar(EXCECOES, {
+            "ts": _agora(),
+            "slug": slug,
+            "brief_arquivo": brief.get("_arquivo", ""),
+            "motivo": tier.get("motivo", ""),
+            "medicao": {"load1": tier.get("load1"), "avail_mb": tier.get("avail_mb")},
+            "autorizacao": "Samuel 07/12/2026 — card #3556, saída 3: tier aperto "
+                           "(2,0–2,5 GB) com paralelismo 1",
+        })
+        resumo["excecao_host"] = EXCECOES
+        resumo["etapas"].append("exceção aperto registrada")
     if dry:
         resumo["launch"] = "dry-run (nada escrito)"
     elif no_launch or not autolaunch:

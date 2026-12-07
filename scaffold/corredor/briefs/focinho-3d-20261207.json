@@ -1,0 +1,87 @@
+{
+  "versao": 1,
+  "objetivo": "Fechar o gap de acessibilidade do focinho 3D (contraste 3:1) com sessão de teste guiada e decisão de arte A/B registrada",
+  "problema": "Focinho 3D: olho sem branco em Capi/Tuco/Tami e contraste marrom x chão amarelo abaixo de 3:1 (gate 111/119); pelugem medida rel 0.4046 contra piso 3.0 — decisão de arte A/B pendente do Samuel (#1429)",
+  "pessoas": "Samuel (decisão de arte), agentes Roger/urdume (medição e execução)",
+  "prazo": "sem prazo obrigatório",
+  "suposicoes": [
+    "gate de enquadramento/silhueta do focinho-site é a fonte de medicao confiavel",
+    "decisao A/B de arte e do Samuel (nao do agente)"
+  ],
+  "objetivos": [
+    {"texto": "contraste 3:1 verificado mecanicamente (gates do focinho-site)", "prioridade": "alta",
+     "desafio": {"questionado": true, "resposta": "mantida"}},
+    {"texto": "olho com branco e pelugem aceitos pelo olho do Samuel", "prioridade": "alta",
+     "desafio": {"questionado": true, "resposta": "mantida"}},
+    {"texto": "merge so depois do veredito humano", "prioridade": "media",
+     "desafio": {"questionado": false}}
+  ],
+  "regras": {
+    "sempre": [
+      "toda medicao de contraste registrada com valores (pelugem/esclera/chao)",
+      "gate mecanico (enquadramento/silhueta) verde antes de propor merge",
+      "decisao de arte e do Samuel, nunca do agente"
+    ],
+    "nunca": [
+      "merge sem veredito humano dos criterios tipo=humano",
+      "commitar main.js sem branch e sem teste guiado"
+    ],
+    "extremos": [
+      {"situacao": "host sem RAM para campanha", "comportamento": "intake aborta fail-closed e registra card com medicao (load/MB)"},
+      {"situacao": "gate mecanico reprova", "comportamento": "campanha REPORTADO com evidencia; sem merge"}
+    ]
+  },
+  "escopo": {
+    "dentro": ["medicao de contraste via gates do focinho-site", "veredito humano de arte (olho/pelugem)", "branch + commit do ajuste aprovado"],
+    "fora": ["reformular a cena 3D inteira", "mexer em personagens fora do foco (Capi/Tuco/Tami)"]
+  },
+  "stack": "three.js (spike/world) + gates python headless do focinho-site",
+  "deploy": "branch focinho-3d, merge so com aprovacao humana",
+  "criterios_aceito": [
+    {
+      "id": "gate-enquadramento",
+      "tipo": "claim",
+      "passo": "gate de enquadramento (7 bichos na tela, desktop+mobile) passa",
+      "claim": {
+        "tipo": "command",
+        "comando": "cd /home/samuel/projetos/projetos/focinho-site && .venv/bin/python spike/world/_gate_enquadramento.py"
+      }
+    },
+    {
+      "id": "gate-silhueta",
+      "tipo": "claim",
+      "passo": "gate de silhueta (sem cruzamento de bichos na mesma profundidade) passa",
+      "claim": {
+        "tipo": "command",
+        "comando": "cd /home/samuel/projetos/projetos/focinho-site && .venv/bin/python spike/world/_gate_silhueta.py"
+      }
+    },
+    {
+      "id": "olho-branco",
+      "tipo": "humano",
+      "passo": "olho dos 3 bichos tem branco visivel (nao parece buraco)",
+      "evidencia": "/home/samuel/projetos/projetos/focinho-3d-staging/_shots/ (render da sessao)",
+      "veredito": "pendente"
+    },
+    {
+      "id": "pelugem-contraste",
+      "tipo": "humano",
+      "passo": "pelugem marrom contra chao amarelo ficou boa com o ajuste escolhido (A ou B)",
+      "evidencia": "medições em AGENTS.md do focinho-3d-staging (rel pelugem 0.4046 -> alvo) + render da sessao",
+      "veredito": "pendente"
+    }
+  ],
+  "human_decisions": [
+    {
+      "id": "arte-ab",
+      "pergunta": "Ajuste de contraste do focinho: A (faixa amarela no maximo + pelugem ~0.5x, muda arte) ou B (manter paleta, ajustar so esclera)?",
+      "opcoes": ["A", "B"],
+      "estado": "held"
+    }
+  ],
+  "alvo": {
+    "projeto_config": "focinho-3d",
+    "path": "/home/samuel/projetos/projetos/focinho-3d-staging",
+    "dominio": "marvin"
+  }
+}

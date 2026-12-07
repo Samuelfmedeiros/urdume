@@ -1,0 +1,116 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "brief-roger",
+  "type": "object",
+  "required": ["versao", "objetivo", "criterios_aceito", "alvo"],
+  "properties": {
+    "versao": { "const": 1 },
+    "objetivo": {
+      "type": "string",
+      "minLength": 10,
+      "description": "Resultado esperado em uma frase, observavel."
+    },
+    "problema": { "type": "string" },
+    "pessoas": { "type": "string" },
+    "prazo": { "type": "string" },
+    "suposicoes": { "type": "array", "items": { "type": "string" } },
+    "objetivos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["texto", "prioridade"],
+        "properties": {
+          "texto": { "type": "string" },
+          "prioridade": { "enum": ["alta", "media", "baixa"] },
+          "desafio": {
+            "type": "object",
+            "properties": {
+              "questionado": { "type": "boolean" },
+              "resposta": { "enum": ["mantida", "rebaixada", "promovida"] }
+            }
+          }
+        }
+      }
+    },
+    "regras": {
+      "type": "object",
+      "properties": {
+        "sempre": { "type": "array", "items": { "type": "string" } },
+        "nunca": { "type": "array", "items": { "type": "string" } },
+        "extremos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["situacao", "comportamento"],
+            "properties": {
+              "situacao": { "type": "string" },
+              "comportamento": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "escopo": {
+      "type": "object",
+      "properties": {
+        "dentro": { "type": "array", "items": { "type": "string" } },
+        "fora": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "stack": { "type": "string" },
+    "deploy": { "type": "string" },
+    "criterios_aceito": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "passo", "tipo"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "passo": { "type": "string" },
+          "tipo": { "enum": ["claim", "humano"] },
+          "veredito": { "enum": ["funcionou", "nao-funcionou", "nao-deu-pra-testar", "pendente"] },
+          "claim": {
+            "type": "object",
+            "description": "Obrigatorio quando tipo=claim. Tipos suportados pelo claim-check: exists|present|absent|count|occurrences|command.",
+            "properties": {
+              "tipo": { "enum": ["exists", "present", "absent", "count", "occurrences", "command"] },
+              "alvo": { "type": "string" },
+              "padrao": { "type": "string" },
+              "comando": { "type": "string" },
+              "min": { "type": "integer" },
+              "n": { "type": "integer" }
+            }
+          },
+          "evidencia": {
+            "type": "string",
+            "description": "Quando tipo=humano: caminho da evidencia (screenshot, relatorio de medicao) que o humano vai julgar."
+          }
+        }
+      }
+    },
+    "alvo": {
+      "type": "object",
+      "required": ["projeto_config", "path", "dominio"],
+      "properties": {
+        "projeto_config": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "path": { "type": "string" },
+        "dominio": { "type": "string" }
+      }
+    },
+    "human_decisions": {
+      "type": "array",
+      "description": "Decisoes do dono plugadas no roger-approvals-review (item 4 das decisoes de 07/12).",
+      "items": {
+        "type": "object",
+        "required": ["id", "pergunta"],
+        "properties": {
+          "id": { "type": "string" },
+          "pergunta": { "type": "string" },
+          "opcoes": { "type": "array", "items": { "type": "string" } },
+          "estado": { "enum": ["held", "decidida", "expirada"] }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Suíte de testes do corredor urdume -> Roger (sem framework, sem navegador).
+
+Roda: python3 test_corredor.py   (rc 0 = tudo verde)
+
+Casos:
+  1. validador aceita o brief piloto (2 claim + 2 humano)
+  2. validador reprova brief quebrado (fail-closed): objetivo curto, criterio
+     claim sem claim.tipo, criterio humano sem evidencia, prioridade sem desafio
+  3. config_gerar preserva config existente (merge aditivo) e nao duplica claims
+  4. host_gate classifica os 3 tiers (cheio/economico/critico)
+  5. intake end-to-end: host forçado 'economico', launcher stubado -> fluxo
+     completo (config + approvals held + launch chamado)
+  6. intake end-to-end: host forçado 'critico' -> aborta rc 3 e registra pendencia
+"""
+from __future__ import annotations
+
+import copy
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, AQUI)
+
+import config_gerar  # noqa: E402
+import host_gate  # noqa: E402
+import intake  # noqa: E402
+from brief_validar import validar  # noqa: E402
+
+BRIEF_PILOTO = os.path.join(AQUI, "briefs", "focinho-3d-20261207.json")
+RESULTADOS: list[tuple[bool, str]] = []
+
+
+def caso(nome: str, passou: bool, extra: str = "") -> None:
+    RESULTADOS.append((passou, nome))
+    print(f"{'PASSOU' if passou else 'FALHOU'} {nome}"
+          + (f" — {extra}" if extra and not passou else ""))
+
+
+def carregar_piloto() -> dict:
+    with open(BRIEF_PILOTO, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+# ---------- 1. validador: piloto ----------
+def t1_validador_piloto() -> None:
+    erros, info = validar(carregar_piloto())
+    caso("1 validador aceita o brief piloto", not erros and
+         info["n_claim"] == 2 and info["n_humano"] == 2, str(erros))
+
+
+# ---------- 2. validador: fail-closed ----------
+def t2_validador_reprova() -> None:
+    b = carregar_piloto()
+    b["objetivo"] = "curto"
+    b["criterios_aceito"].append({"id": "x1", "tipo": "claim", "passo": "sem claim",
+                                  "claim": {}})
+    b["criterios_aceito"].append({"id": "x2", "tipo": "humano", "passo": "sem evidencia"})
+    b["objetivos"][0]["desafio"] = {"questionado": True}
+    erros, _ = validar(b)
+    textos = " | ".join(erros)
+    caso("2 validador reprova brief quebrado (fail-closed)",
+         any("objetivo" in e for e in erros)
+         and any("evidencia" in e for e in erros)
+         and any("desafio" in e for e in erros), textos)
+
+
+# ---------- 3. config: aditivo + idempotente ----------
+def t3_config_merge() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        cfg_dir = os.path.join(tmp, "test-loop")
+        os.makedirs(cfg_dir)
+        antigo_dir = config_gerar.CONFIG_DIR
+        config_gerar.CONFIG_DIR = cfg_dir
+        try:
+            # config existente com campo alheio
+            existente = {"path": "/tmp/nao-mexer", "claims": [
+                {"id": "meu-claim-antigo", "tipo": "exists", "alvo": "/tmp/x"}],
+                "threshold": 90}
+            with open(os.path.join(cfg_dir, "focinho-3d.json"), "w",
+                      encoding="utf-8") as fh:
+                json.dump(existente, fh)
+
+            r1 = config_gerar.gravar(carregar_piloto())
+            cfg1 = json.load(open(r1["path"], encoding="utf-8"))
+            preservou_path = cfg1["path"] == "/tmp/nao-mexer"
+            preservou_threshold = cfg1["threshold"] == 90
+            manteve_antiga = any(c["id"] == "meu-claim-antigo" for c in cfg1["claims"])
+            derivadas = [c for c in cfg1["claims"] if c["id"].startswith("focinho-3d-")]
+            cmd_ok = all("cmd" in c for c in derivadas if c["tipo"] == "command")
+
+            r2 = config_gerar.gravar(carregar_piloto())  # 2a rodada
+            cfg2 = json.load(open(r2["path"], encoding="utf-8"))
+            ids = [c["id"] for c in cfg2["claims"]]
+            sem_duplicata = len(ids) == len(set(ids))
+
+            caso("3 config aditivo (preserva existente, deriva claims, campo cmd)",
+                 preservou_path and preservou_threshold and manteve_antiga
+                 and len(derivadas) == 2 and cmd_ok)
+            caso("3b config idempotente (2a rodada nao duplica)",
+                 sem_duplicata and len(ids) == 3)
+        finally:
+            config_gerar.CONFIG_DIR = antigo_dir
+
+
+# ---------- 4. host gate: 3 tiers ----------
+def t4_host_gate() -> None:
+    r_cheio = host_gate.classificar(10.0, 10000)
+    r_econ = host_gate.classificar(80.0, 3000)
+    r_crit_load = host_gate.classificar(200.0, 1000)
+    r_crit_ram = host_gate.classificar(10.0, 1000)
+    caso("4 host_gate: cheio(par 2)/economico(par 1)/critico(aborta)",
+         r_cheio["tier"] == "cheio" and r_cheio["paralelismo"] == 2
+         and r_econ["tier"] == "economico" and r_econ["paralelismo"] == 1
+         and r_crit_load["tier"] == "critico" and r_crit_load["paralelismo"] == 0
+         and r_crit_ram["tier"] == "critico")
+
+
+# ---------- 5. intake E2E: fluxo completo ----------
+def t5_intake_completo() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        _patch_intake(tmp)
+        orig_run = subprocess.run
+        chamado = {}
+
+        def stub_run(args, **kw):
+            chamado["args"] = args
+            return subprocess.CompletedProcess(args, 0, "campanha lancada", "")
+
+        subprocess.run = stub_run
+        old_launcher = intake.LAUNCHER
+        intake.LAUNCHER = "/bin/true"
+        try:
+            rc = intake.main([ "intake.py", BRIEF_PILOTO ])
+            caso("5 intake fluxo completo lanca campanha (tier economico)",
+                 rc == 0 and "args" in chamado
+                 and "focinho-3d" in chamado["args"],
+                 f"rc={rc} chamado={chamado}")
+            held = [json.loads(l) for l in
+                    open(intake.APPROVALS, encoding="utf-8").read().splitlines()]
+            caso("5b approvals held registrados antes do launch",
+                 any(h["id"] == "arte-a" or h["id"] == "arte-ab" for h in held))
+        finally:
+            subprocess.run = orig_run
+            intake.LAUNCHER = old_launcher
+            _unpatch_intake()
+
+
+# ---------- 6. intake E2E: host critico ----------
+def t6_intake_aborta() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        _patch_intake(tmp)
+        try:
+            # força tier critico
+            orig = intake.host_gate.pode_lancar
+            intake.host_gate.pode_lancar = lambda: (
+                False, {"tier": "critico", "paralelismo": 0,
+                        "motivo": "teste: host critico"})
+            rc = intake.main(["intake.py", BRIEF_PILOTO])
+            pend = [json.loads(l) for l in
+                    open(intake.PENDENCIAS, encoding="utf-8").read().splitlines()]
+            caso("6 intake aborta em host critico e registra pendencia",
+                 rc == 3 and pend and pend[-1]["estado"] == "aguardando-janela",
+                 f"rc={rc}")
+        finally:
+            intake.host_gate.pode_lancar = orig
+            _unpatch_intake()
+
+
+def _patch_intake(tmp: str) -> None:
+    intake.host_gate.pode_lancar = lambda: (
+        True, {"tier": "economico", "paralelismo": 1, "motivo": "teste"})
+    intake.config_gerar.CONFIG_DIR = os.path.join(tmp, "test-loop")
+    os.makedirs(intake.config_gerar.CONFIG_DIR, exist_ok=True)
+    intake.PENDENCIAS = os.path.join(tmp, "pend.jsonl")
+    intake.APPROVALS = os.path.join(tmp, "appr.jsonl")
+    os.environ["ROGER_INTAKE_AUTOLAUNCH"] = "1"
+
+
+def _unpatch_intake() -> None:
+    intake.host_gate.pode_lancar = host_gate.pode_lancar
+    intake.config_gerar.CONFIG_DIR = config_gerar.CONFIG_DIR
+
+
+def main() -> int:
+    t1_validador_piloto()
+    t2_validador_reprova()
+    t3_config_merge()
+    t4_host_gate()
+    t5_intake_completo()
+    t6_intake_aborta()
+    passou = sum(1 for ok, _ in RESULTADOS if ok)
+    print(f"\nTOTAL: {passou}/{len(RESULTADOS)} casos")
+    return 0 if passou == len(RESULTADOS) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

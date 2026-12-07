@@ -1,0 +1,15 @@
+# modelo-alvo.yaml — política de modelo do urdume
+# Ensinamento do vídeo: "a técnica vence o peso do modelo".
+# Spec boa => modelo leve basta => token baixo. Só escale o modelo quando
+# a etapa EXIGIR (nunca por padrão).
+
+default: leve          # modelo leve/barato para as fases com spec pronta
+implementacao: leve    # spec + design fechados => não precisa de modelo pesado
+diagnostico_erro: medio # erro obscuro sem spec que explique -> aqui sim escalar
+nunca_usar: pesado_por_padrao
+
+regras:
+  - se a spec da feature está em docs/specs/, use o modelo default
+  - se o teste guiado falhar 2x no mesmo passo, escale UMA etapa e registre o porquê
+  - custo medido em: project-gastos-tracker (9router) — comparar com/sem spec
+  - especificidade => token: métrica do piloto (plano secao 6)

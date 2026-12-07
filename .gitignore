@@ -1,0 +1,13 @@
+# urdume — repo do scaffold (andaime). Só documentação/skills/config.
+# Nenhum projeto concreto mora aqui.
+node_modules/
+dist/
+.env
+.env.*
+*.local
+*.log
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+venv/

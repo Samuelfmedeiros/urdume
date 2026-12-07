@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>URDUME — Planejador (spec-driven)</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --line:#262b36; --txt:#e6e9ef; --dim:#9aa3b2;
+    --acc:#7cc7ff; --ok:#5ecb8b; --warn:#ffcc66; --bad:#ff7a7a;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 system-ui,sans-serif}
+  header{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  header h1{font-size:16px;margin:0;font-weight:650}
+  header .sub{color:var(--dim);font-size:12px}
+  .progress{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:12px;color:var(--dim)}
+  .bar{width:160px;height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+  .bar>i{display:block;height:100%;width:0;background:var(--ok);transition:width .2s}
+  nav{display:flex;gap:4px;padding:10px 20px 0;flex-wrap:wrap}
+  nav button{background:var(--panel);border:1px solid var(--line);color:var(--dim);padding:8px 14px;border-radius:8px 8px 0 0;cursor:pointer;font-size:13px}
+  nav button.on{color:var(--txt);border-color:var(--acc);background:#1b2230}
+  nav button .dot{display:inline-block;width:8px;height:8px;border-radius:99px;background:var(--line);margin-right:6px}
+  nav button.done .dot{background:var(--ok)}
+  main{padding:20px;max-width:980px}
+  section{display:none}
+  section.on{display:block}
+  h2{font-size:15px;margin:0 0 4px}
+  .hint{color:var(--dim);font-size:12.5px;margin:0 0 16px}
+  label{display:block;font-size:12.5px;color:var(--dim);margin:14px 0 5px}
+  label b{color:var(--txt);font-weight:600}
+  input[type=text],textarea,select{width:100%;background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px 11px;font:inherit}
+  textarea{min-height:64px;resize:vertical}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--acc)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  .row{display:flex;gap:10px;align-items:center;margin:18px 0 8px;flex-wrap:wrap}
+  button.act{background:var(--acc);color:#06263d;border:0;font-weight:650;padding:9px 16px;border-radius:8px;cursor:pointer}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--dim);padding:8px 14px;border-radius:8px;cursor:pointer}
+  pre.out{white-space:pre-wrap;background:#0b0d11;border:1px solid var(--line);border-radius:10px;padding:14px;font:12.5px/1.55 var(--mono);color:#cfe3ff;margin-top:14px;display:none}
+  pre.out.on{display:block}
+  .foot{color:var(--dim);font-size:11.5px;margin-top:22px;border-top:1px solid var(--line);padding-top:10px}
+  .pill{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--dim)}
+  .prio{display:flex;gap:6px;align-items:center}
+  .prio select{width:auto}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>URDUME — Planejador</h1>
+    <div class="sub">spec-driven: você decide, a IA executa. 4 fases → prompt pronto pra colar no agente.</div>
+  </div>
+  <div class="progress">
+    <span id="progLabel">0/4 fases</span>
+    <div class="bar"><i id="progBar"></i></div>
+    <button class="ghost" id="btnReset" title="Apaga tudo que está salvo neste navegador">limpar</button>
+  </div>
+</header>
+
+<nav id="nav"></nav>
+
+<main>
+  <!-- FASE 1 -->
+  <section id="f1" class="on">
+    <h2>Fase 1 — Por quê <span class="pill">teto 30 min</span></h2>
+    <p class="hint">O problema, o resultado, quem envolve. Nada de stack aqui.</p>
+    <div class="grid2">
+      <div>
+        <label><b>Problema</b> — o que dói hoje?</label>
+        <textarea data-k="p1.problema" placeholder="ex.: tenho vários projetos com etapas e não vejo o que está parado"></textarea>
+        <label><b>Resultado esperado</b> — o que muda quando resolver?</label>
+        <textarea data-k="p1.resultado" placeholder="ex.: vejo em uma tela o que está parado/em andamento/pronto"></textarea>
+      </div>
+      <div>
+        <label><b>Pessoas envolvidas</b></label>
+        <textarea data-k="p1.pessoas" placeholder="quem usa, quem é afetado, quem decide"></textarea>
+        <div class="grid2">
+          <div>
+            <label><b>Prazo</b></label>
+            <input type="text" data-k="p1.prazo" placeholder="sem prazo obrigatório">
+          </div>
+          <div>
+            <label><b>Suposições / dependências</b></label>
+            <input type="text" data-k="p1.suposicoes" placeholder="ou 'não sei'">
+          </div>
+        </div>
+      </div>
+    </div>
+    <label><b>Objetivos priorizados</b> — a implementação segue esta ordem</label>
+    <div id="objetivos"></div>
+    <div class="row">
+      <button class="act" data-gen="f1">Gerar prompt da fase 1</button>
+      <button class="ghost" data-add="obj">+ objetivo</button>
+    </div>
+    <pre class="out" id="out-f1"></pre>
+  </section>
+
+  <!-- FASE 2 -->
+  <section id="f2">
+    <h2>Fase 2 — Regras</h2>
+    <p class="hint">O que o sistema sempre/nunca faz, o que entra e o que fica fora.</p>
+    <div class="grid2">
+      <div>
+        <label><b>Regras sempre</b> (uma por linha)</label>
+        <textarea data-k="p2.sempre" placeholder="ex.: todo cartão tem um status"></textarea>
+        <label><b>Casos extremos</b> (situação → comportamento)</label>
+        <textarea data-k="p2.extremos" placeholder="ex.: sem internet → fila local e sincroniza depois"></textarea>
+      </div>
+      <div>
+        <label><b>Regras nunca</b></label>
+        <textarea data-k="p2.nunca" placeholder="ex.: nunca apagar cartão sem confirmar"></textarea>
+        <div class="grid2">
+          <div>
+            <label><b>Dentro do escopo</b></label>
+            <textarea data-k="p2.dentro" placeholder="criar, mover, arquivar cartão"></textarea>
+          </div>
+          <div>
+            <label><b>Fora do escopo</b></label>
+            <textarea data-k="p2.fora" placeholder="app mobile nativo, integração com calendário"></textarea>
+          </div>
+        </div>
+        <label><b>Permissões</b> — quem faz o quê</label>
+        <input type="text" data-k="p2.perm" placeholder="dono tudo; visitante só lê">
+      </div>
+    </div>
+    <div class="row"><button class="act" data-gen="f2">Gerar prompt da fase 2</button></div>
+    <pre class="out" id="out-f2"></pre>
+  </section>
+
+  <!-- FASE 3 -->
+  <section id="f3">
+    <h2>Fase 3 — Como</h2>
+    <p class="hint">Stack, dados, integrações, deploy. A decisão técnica é sua.</p>
+    <div class="grid2">
+      <div>
+        <label><b>Stack</b> — linguagem / framework / UI</label>
+        <input type="text" data-k="p3.stack" placeholder="ex.: HTML+CSS+JS puro (MVP) | FastAPI+React">
+        <label><b>Dados</b> — o que guarda e onde</label>
+        <textarea data-k="p3.dados" placeholder="ex.: cartões em memória/localStorage; sem backend"></textarea>
+        <label><b>Integrações</b> — serviços externos e como autentica</label>
+        <textarea data-k="p3.integracoes" placeholder="nenhuma | ex.: gateway PIX — chave só no servidor"></textarea>
+      </div>
+      <div>
+        <label><b>Deploy</b> — destino do repo app</label>
+        <input type="text" data-k="p3.deploy" placeholder="GitHub Pages | servidor | ainda não">
+        <label><b>Restrições</b></label>
+        <textarea data-k="p3.restricoes" placeholder="mobile-first, offline, WCAG AA, custo zero"></textarea>
+        <label><b>Rodar local</b> — comandos</label>
+        <input type="text" data-k="p3.rodar" placeholder="ex.: abrir index.html | pnpm dev">
+      </div>
+    </div>
+    <div class="row"><button class="act" data-gen="f3">Gerar prompt da fase 3</button></div>
+    <pre class="out" id="out-f3"></pre>
+  </section>
+
+  <!-- FASE 4 -->
+  <section id="f4">
+    <h2>Fase 4 — Visual</h2>
+    <p class="hint">Gera os 3 prompts de design (Stitch, Nano Banana, spec de UI). Design entra como especificação.</p>
+    <div class="grid2">
+      <div>
+        <label><b>Nome do produto</b></label>
+        <input type="text" data-k="p4.nome" placeholder="ex.: Quadro Vivo">
+        <label><b>Telas</b> (uma por linha)</label>
+        <textarea data-k="p4.telas" placeholder="quadro kanban&#10;cartão (detalhe)&#10;configurações"></textarea>
+      </div>
+      <div>
+        <label><b>Personalidade</b> — adjetivos</label>
+        <input type="text" data-k="p4.personalidade" placeholder="ex.: leve, divertido, colorido">
+        <label><b>Paleta / componentes</b></label>
+        <textarea data-k="p4.paleta" placeholder="ex.: tema claro/escuro, cartões arrastáveis, cantos arredondados"></textarea>
+        <label><b>Estilo da logo</b></label>
+        <input type="text" data-k="p4.logoestilo" placeholder="ex.: minimalista, quadrado, fundo transparente">
+      </div>
+    </div>
+    <div class="row">
+      <button class="act" data-gen="f4">Gerar prompts de design</button>
+    </div>
+    <pre class="out" id="out-f4"></pre>
+  </section>
+
+  <div class="foot">
+    URDUME — scaffold do ecossistema Samuel. Salva automaticamente neste navegador (localStorage).<br>
+    Depois de cada fase: cole o prompt no agente, grave a saída em <code>docs/specs/faseN-*.md</code>,
+    implementação só depois das 4 fases (skills <code>sdd-plan</code> → <code>sdd-implement</code> → <code>teste-guiado</code>).
+  </div>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var NS = "urdume.planejador.v1";
+  var fases = [
+    {id:"f1", nome:"1 · Por quê"},
+    {id:"f2", nome:"2 · Regras"},
+    {id:"f3", nome:"3 · Como"},
+    {id:"f4", nome:"4 · Visual"}
+  ];
+  var state = load();
+
+  function load(){
+    try{ return JSON.parse(localStorage.getItem(NS)) || {}; }catch(e){ return {}; }
+  }
+  function save(){ try{ localStorage.setItem(NS, JSON.stringify(state)); }catch(e){} }
+
+  // ---- nav ----
+  var nav = document.getElementById("nav");
+  fases.forEach(function(f){
+    var b = document.createElement("button");
+    b.dataset.go = f.id;
+    b.innerHTML = '<span class="dot"></span>Fase ' + f.nome;
+    nav.appendChild(b);
+    b.addEventListener("click", function(){ show(f.id); });
+  });
+  function show(id){
+    document.querySelectorAll("nav button").forEach(function(b){ b.classList.toggle("on", b.dataset.go===id); });
+    document.querySelectorAll("section").forEach(function(s){ s.classList.toggle("on", s.id===id); });
+  }
+
+  // ---- campos ----
+  document.querySelectorAll("[data-k]").forEach(function(el){
+    var k = el.dataset.k;
+    if(state[k]) el.value = state[k];
+    el.addEventListener("input", function(){
+      state[k] = el.value;
+      save(); refresh();
+    });
+  });
+
+  // ---- objetivos (lista com prioridade) ----
+  if(!state._objs) state._objs = [{t:"", p:"alta"}];
+  function renderObjs(){
+    var box = document.getElementById("objetivos");
+    box.innerHTML = "";
+    state._objs.forEach(function(o, i){
+      var row = document.createElement("div");
+      row.className = "row";
+      row.style.margin = "6px 0";
+      var inp = document.createElement("input");
+      inp.type = "text"; inp.placeholder = "objetivo " + (i+1); inp.value = o.t; inp.style.flex = "1";
+      inp.addEventListener("input", function(){ o.t = inp.value; save(); refresh(); });
+      var sel = document.createElement("select");
+      ["alta","media","baixa"].forEach(function(p){
+        var op = document.createElement("option");
+        op.value = p; op.textContent = p; if(o.p===p) op.selected = true;
+        sel.appendChild(op);
+      });
+      sel.addEventListener("change", function(){ o.p = sel.value; save(); refresh(); });
+      var rm = document.createElement("button");
+      rm.className = "ghost"; rm.textContent = "×"; rm.title = "remover";
+      rm.addEventListener("click", function(){
+        if(state._objs.length>1){ state._objs.splice(i,1); save(); renderObjs(); refresh(); }
+      });
+      row.appendChild(inp); row.appendChild(sel); row.appendChild(rm);
+      box.appendChild(row);
+    });
+  }
+  document.querySelector('[data-add="obj"]').addEventListener("click", function(){
+    state._objs.push({t:"", p:"media"}); save(); renderObjs(); refresh();
+  });
+  renderObjs();
+
+  // ---- progresso ----
+  function faseOk(id){
+    if(id==="f1") return (state["p1.problema"]||"").trim() && (state["p1.resultado"]||"").trim()
+      && state._objs.some(function(o){ return (o.t||"").trim(); });
+    if(id==="f2") return (state["p2.sempre"]||"").trim() && (state["p2.dentro"]||"").trim() && (state["p2.fora"]||"").trim();
+    if(id==="f3") return (state["p3.stack"]||"").trim() && (state["p3.deploy"]||"").trim();
+    if(id==="f4") return (state["p4.nome"]||"").trim() && (state["p4.telas"]||"").trim();
+    return false;
+  }
+  function refresh(){
+    var ok = 0;
+    fases.forEach(function(f){
+      var done = faseOk(f.id);
+      if(done) ok++;
+      var btn = document.querySelector('nav button[data-go="'+f.id+'"]');
+      if(btn) btn.classList.toggle("done", done);
+    });
+    document.getElementById("progLabel").textContent = ok + "/4 fases";
+    document.getElementById("progBar").style.width = (ok/4*100) + "%";
+  }
+
+  // ---- geração de prompts ----
+  function txt(k, fb){ var v = (state[k]||"").trim(); return v || (fb || "(a preencher)"); }
+  function linhas(k){
+    return (state[k]||"").split("\n").map(function(s){return s.trim();}).filter(Boolean);
+  }
+  var gens = {
+    f1: function(){
+      var objs = state._objs.filter(function(o){return (o.t||"").trim();})
+        .map(function(o){ return "  ["+o.p+"] "+o.t.trim(); }).join("\n");
+      return "CONTEXTO DO PROJETO (fase 1 — por quê)\n\n"
+        + "Problema: "+txt("p1.problema")+"\n"
+        + "Resultado esperado: "+txt("p1.resultado")+"\n"
+        + "Objetivos priorizados:\n"+(objs||"  (nenhum)")+"\n"
+        + "Pessoas envolvidas: "+txt("p1.pessoas")+"\n"
+        + "Prazo: "+txt("p1.prazo","sem prazo obrigatório")+"\n"
+        + "Suposições e dependências: "+txt("p1.suposicoes","não sei")+"\n\n"
+        + "TAREFA: com esse contexto, liste as perguntas que ainda precisa responder "
+        + "para construir a solução. NÃO escreva código. NÃO decida stack.";
+    },
+    f2: function(){
+      function lista(k){ var l = linhas(k); return l.map(function(s){return "  - "+s;}).join("\n") || "  - (a preencher)"; }
+      return "REGRAS DO PROJETO (fase 2)\n\n"
+        + "Regras sempre:\n"+lista("p2.sempre")+"\n"
+        + "Regras nunca:\n"+lista("p2.nunca")+"\n"
+        + "Dentro do escopo:\n"+lista("p2.dentro")+"\n"
+        + "Fora do escopo:\n"+lista("p2.fora")+"\n"
+        + "Casos extremos:\n"+lista("p2.extremos")+"\n"
+        + "Permissões: "+txt("p2.perm","a definir")+"\n\n"
+        + "TAREFA: valide se estas regras bastam para implementar sem me perguntar nada. "
+        + "Se faltar regra, pergunte AGORA (lista numerada). Não escreva código.";
+    },
+    f3: function(){
+      return "ARQUITETURA (fase 3 — como)\n\n"
+        + "Stack: "+txt("p3.stack")+"\n"
+        + "Dados: "+txt("p3.dados")+"\n"
+        + "Integrações: "+txt("p3.integracoes","nenhuma")+"\n"
+        + "Deploy: "+txt("p3.deploy")+"\n"
+        + "Restrições: "+txt("p3.restricoes","nenhuma")+"\n"
+        + "Rodar local: "+txt("p3.rodar","a definir")+"\n\n"
+        + "TAREFA: proponha a estrutura de pastas do app/ e a ordem de implementação "
+        + "(core primeiro). Só pastas e ordem — nenhum código ainda.";
+    },
+    f4: function(){
+      var telas = linhas("p4.telas").map(function(s){return "  - "+s;}).join("\n");
+      return "PROMPT 1 — TELAS (Google Stitch)\n"
+        + "App para web, "+txt("p3.stack","stack a definir")+". Telas:\n"+(telas||"  - (a preencher)")+"\n"
+        + "Personalidade: "+txt("p4.personalidade")+". Paleta: "+txt("p4.paleta","defina")+".\n"
+        + "Entregar todas as telas em uma página (zoom to fit).\n\n"
+        + "PROMPT 2 — LOGO (Nano Banana)\n"
+        + 'Logo para "'+txt("p4.nome")+'", quadrado, '+txt("p4.logoestilo","minimalista, fundo transparente")+". 4 variações.\n\n"
+        + "PROMPT 3 — SPEC DE UI (agente)\n"
+        + "Analise os arquivos em docs/design/ (export do Stitch + logo) e produza a "
+        + "ESPECIFICAÇÃO DE INTERFACE: telas, componentes, tokens (cor/espaço/tipografia), "
+        + "estados (vazio/carregando/erro), tema claro/escuro. Não implemente ainda.\n\n"
+        + "Guardar em: docs/design/stitch-export/, docs/design/logo/, docs/specs/fase4-visual.md";
+    }
+  };
+  document.querySelectorAll("[data-gen]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var id = btn.dataset.gen;
+      var out = document.getElementById("out-"+id);
+      var texto = gens[id]();
+      out.textContent = texto;
+      out.classList.add("on");
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(texto).then(function(){
+          btn.textContent = "Prompt gerado ✓ copiado";
+          setTimeout(function(){ btn.textContent = "Gerar prompt da fase "+id.slice(1); }, 1800);
+        }, function(){
+          btn.textContent = "Gerado — selecione e copie";
+          setTimeout(function(){ btn.textContent = "Gerar prompt da fase "+id.slice(1); }, 1800);
+        });
+      }
+    });
+  });
+
+  // ---- reset ----
+  document.getElementById("btnReset").addEventListener("click", function(){
+    if(confirm("Apagar todos os dados salvos do planejador neste navegador?")){
+      localStorage.removeItem(NS);
+      location.reload();
+    }
+  });
+
+  refresh();
+  show("f1");
+})();
+</script>
+</body>
+</html>

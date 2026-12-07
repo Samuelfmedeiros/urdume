@@ -1,0 +1,17 @@
+# <NOME DO PROJETO>
+
+<Uma linha: o problema que resolve (frase da fase 1).>
+
+## Status
+
+- Spec: `docs/specs/` (fases 1-4)
+- Design: `docs/design/`
+- Deploy: <GitHub Pages | servidor | ainda não>
+
+## Rodar local
+
+<comandos — preenchidos na fase 3 pela skill urdume-fase3-como>
+
+## Teste guiado
+
+<S-passos do protocolo teste-guiado, com veredito por passo>

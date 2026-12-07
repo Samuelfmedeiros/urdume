@@ -1,0 +1,32 @@
+# AGENTS.md — <NOME DO PROJETO>
+
+> Gerado a partir do template urdume (scaffold Samuel). **Mesclar, nunca substituir**:
+> se o projeto já tem AGENTS.md, unir seções — não sobrescrever.
+
+## Fluxo (urdume)
+
+Este projeto segue spec-driven development. Antes de codar, a spec existe em
+`docs/specs/` (fases 1-4 respondidas) e `docs/design/` (telas/logo).
+
+- Modelo: especificação boa permite modelo leve (ver `scaffold/config/modelo-alvo.yaml`).
+- Ordem de implementação: core primeiro, prioridade alta → média → baixa
+  (skill `urdume-sdd-plan` questiona prioridade antes de implementar).
+- Teste: guiado, passo a passo, com veredito **funcionou? / não funcionou?** por passo
+  (skill `urdume-teste-guiado`).
+- Publicação: somente `app/`; `scaffold/` nunca sobe (skill `urdume-publish`).
+
+## Estado
+
+- Fase atual: <fase1|fase2|fase3|fase4|sdd-plan|sdd-implement|teste|publicado>
+- Spec aceita em: <data + link docs/specs/>
+- Última verificação: <comando + resultado>
+
+## Regras do projeto
+
+<regras de negócio específicas — preenchidas na fase 2 pela skill urdume-fase2-regras>
+
+## Integração com o ecossistema
+
+- Tarefas deste projeto também vivem no work-ledger (`~/.hermes/scripts/work-ledger.py`).
+- Decisões e achados vão pra memória Yurumi ao fim de cada turno.
+- Nada de chave em repo: `urdume-secrets-guard` antes de cada commit/push.

@@ -1,0 +1,17 @@
+# .gitignore do repo APP (o que sobe) — gerado pelo urdume
+# Regra: chave NUNCA entra no repo app.
+.env
+.env.*
+!.env.example
+*.local
+*.key
+*.pem
+node_modules/
+dist/
+build/
+venv/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+*.log

@@ -179,7 +179,8 @@ def main(argv: list[str]) -> int:
             "slug": slug,
             "brief_arquivo": brief.get("_arquivo", ""),
             "motivo": tier.get("motivo", ""),
-            "medicao": {"load1": tier.get("load1"), "avail_mb": tier.get("avail_mb")},
+            "medicao": {"load1": host_gate.medir()[0],
+                        "avail_mb": host_gate.medir()[1]},
             "autorizacao": "Samuel 07/12/2026 — card #3556, saída 3: tier aperto "
                            "(2,0–2,5 GB) com paralelismo 1",
         })

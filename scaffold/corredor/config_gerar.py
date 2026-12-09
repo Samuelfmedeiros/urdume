@@ -104,6 +104,31 @@ def mesclar(brief: dict, dry_run: bool = False) -> tuple[dict, list[str]]:
     if not cfg.get("project"):
         cfg["project"] = slug
         mudancas.append("project definido (exigido pelo worker do Roger)")
+    # stack tambem e exigido (build_worker_prompt: cfg['stack'].get('unit'...))
+    if not isinstance(cfg.get("stack"), dict):
+        cfg["stack"] = {"unit": "", "e2e": "", "build": "",
+                         "preview": "", "preview_port": None}
+        mudancas.append("stack default definido (exigido pelo worker)")
+    # demais campos exigidos pelo orquestrador (medidos via teste de integracao
+    # que roda build_worker_prompt de verdade — cada KeyError virou default aqui)
+    defaults = {
+        "builder": None,
+        "builder_model": "",
+        "critic": None,
+        "reviewers": None,
+        "max_rounds": 4,
+        "parallel": False,      # host instavel: paralelo 1
+        "multimodal": False,
+        "visual": {},
+        "security": False,
+        "rea": {"enabled": False, "auto": False},
+        "claim_check_required": True,
+        "workers": ["test", "lint"],   # nomes validos do orquestrador
+    }
+    for chave, valor in defaults.items():
+        if chave not in cfg:
+            cfg[chave] = valor
+            mudancas.append(f"{chave} default")
     return cfg, mudancas
 
 

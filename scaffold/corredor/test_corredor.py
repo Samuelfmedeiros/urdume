@@ -268,6 +268,48 @@ def t7_approvals_canonico() -> None:
             _unpatch_intake()
 
 
+def t9_integracao_worker_roger() -> None:
+    """Integracao REAL: o config gerado sobrevive ao build_worker_prompt do Roger.
+
+    Foi assim que a campanha piloto morreu (KeyError 'project'). Este teste
+    importa o orquestrador de verdade e passa o config gerado — qualquer campo
+    exigido que faltar estoura aqui, nao na rodada 1 da campanha.
+    """
+    import importlib.util
+    SCRIPTS = "/home/samuel/.hermes/scripts"
+    if SCRIPTS not in sys.path:
+        sys.path.insert(0, SCRIPTS)  # orquestrador importa loop_handoff (irmao)
+    spec = importlib.util.spec_from_file_location(
+        "orq", os.path.join(SCRIPTS, "loop_orchestrator_unified.py"))
+    orq = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(orq)
+    except Exception as e:
+        caso("9 integracao worker do Roger (import)", False,
+             f"import falhou: {type(e).__name__}: {e}")
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        _patch_intake(tmp)
+        try:
+            config_gerar.gravar(carregar_piloto())
+            cfg = json.load(open(os.path.join(
+                intake.config_gerar.CONFIG_DIR, "focinho-3d.json"),
+                encoding="utf-8"))
+            try:
+                p = orq.build_worker_prompt(cfg, "gap de teste", "test", 1)
+                ok = isinstance(p, str) and "focinho-3d" in p
+                caso("9 integracao: build_worker_prompt roda com config gerado",
+                     ok, str(p)[:80])
+            except KeyError as e:
+                caso("9 integracao: build_worker_prompt roda com config gerado",
+                     False, f"KeyError {e} — campo exigido faltando no config")
+            except Exception as e:
+                caso("9 integracao: build_worker_prompt roda com config gerado",
+                     False, f"{type(e).__name__}: {e}")
+        finally:
+            _unpatch_intake()
+
+
 def main() -> int:
     t1_validador_piloto()
     t2_validador_reprova()
@@ -277,6 +319,7 @@ def main() -> int:
     t6_intake_aborta()
     t7_approvals_canonico()
     t8_aperto_registra_excecao()
+    t9_integracao_worker_roger()
     passou = sum(1 for ok, _ in RESULTADOS if ok)
     print(f"\nTOTAL: {passou}/{len(RESULTADOS)} casos")
     return 0 if passou == len(RESULTADOS) else 1

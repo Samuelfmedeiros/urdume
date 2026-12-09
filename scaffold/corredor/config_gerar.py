@@ -98,6 +98,12 @@ def mesclar(brief: dict, dry_run: bool = False) -> tuple[dict, list[str]]:
     if not cfg.get("path"):
         cfg["path"] = brief["alvo"]["path"]
         mudancas.append("path do projeto definido")
+    # REGRESSAO REAL 09/12: o worker do Roger (build_worker_prompt) exige
+    # cfg['project']; sem ele a campanha MORRE com KeyError 'project' no meio
+    # da rodada 1 (campanha focinho-3d-1796686251). Sempre preencher.
+    if not cfg.get("project"):
+        cfg["project"] = slug
+        mudancas.append("project definido (exigido pelo worker do Roger)")
     return cfg, mudancas
 
 

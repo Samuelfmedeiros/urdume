@@ -115,6 +115,8 @@ def t3_config_merge() -> None:
                                   encoding="utf-8"))
             caso("3c config sem path recebe alvo.path (regressao do launcher)",
                  cfg3.get("path") == b2["alvo"]["path"], str(cfg3.get("path")))
+            caso("3d config recebe project (worker do Roger exige)",
+                 cfg3.get("project") == "sem-path", str(cfg3.get("project")))
         finally:
             config_gerar.CONFIG_DIR = antigo_dir
 

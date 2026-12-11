@@ -29,7 +29,7 @@ Regras da entrevista:
   pessoa PRECISA apontar a prova (screenshot/medição) antes de validar.
 - Nunca inventar resposta pela pessoa; `prazo` em branco = "sem prazo obrigatório".
 
-## Fluxo (5 passos, cada um fail-closed)
+## Fluxo (6 passos, cada um fail-closed)
 
 1. **Planejar** — `urdume-planejador.html` (4 fases) ou direto no JSON. O brief
    segue `scaffold/corredor/brief.schema.json`.
@@ -45,7 +45,12 @@ Regras da entrevista:
 4. **Gerar config** — `python3 scaffold/corredor/config_gerar.py <brief.json>`
    (aditivo: preserva o config existente, deriva claims dos critérios `claim`,
    idempotente).
-5. **Rodar intake** — `python3 scaffold/corredor/intake.py <brief.json>`
+5. **Coletar evidência** — `python3 scaffold/corredor/evidencias.py <brief.json>`
+   roda o claim-check real e devolve `{ca-id: PASS|FAIL}`. O `intake.py` já faz
+   isso no passo 4.5 e grava o payload `{"_config":..,"_evidencias":..}` em
+   `<config>.evidencias.json` — é esse payload que o `criterios_brief_gate` do
+   Roger (I2, mergeado) usa no gate. Critério `humano` nunca é coletado aqui.
+6. **Rodar intake** — `python3 scaffold/corredor/intake.py <brief.json>`
    - lança a campanha via `roger_campaign_launch.py <slug> [threshold]`;
    - `--no-launch` só prepara; `ROGER_INTAKE_AUTOLAUNCH=0` revoga o auto-launch;
    - approvals (`human_decisions`) são gravados em **DOIS** lugares:

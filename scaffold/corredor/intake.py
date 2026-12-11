@@ -163,6 +163,25 @@ def main(argv: list[str]) -> int:
     resumo["config"] = {k: v for k, v in r.items() if k != "config"}
     resumo["etapas"].append("config gerado")
 
+    # 4.5 coleta de evidência dos claims (alimenta o criterios_brief_gate do I2):
+    # grava o payload {"_config":..,"_evidencias":..} ao lado do config. Se falhar,
+    # NÃO bloqueia o launch — o gate faz SKIP sem payload (fail-closed no Roger).
+    try:
+        import evidencias as _ev
+        ev = _ev.coletar(brief) if not dry else {}
+        ev_path = r["path"] + ".evidencias.json"
+        if not dry:
+            with open(ev_path, "w", encoding="utf-8") as fh:
+                json.dump({"_config": r.get("config", {}), "_evidencias": ev},
+                          fh, ensure_ascii=False, indent=2)
+            os.chmod(ev_path, 0o600)
+        resumo["evidencias"] = {"path": ev_path, "n": len(ev),
+                                "fail": [k for k, v in ev.items() if v != "PASS"]}
+        resumo["etapas"].append("evidencias coletadas")
+    except (RuntimeError, OSError, ValueError) as e:
+        resumo["evidencias"] = {"erro": str(e)}
+        resumo["etapas"].append("evidencias INCONCLUSIVAS (gate fara SKIP)")
+
     # 4. approvals held
     held = registrar_approvals(brief)
     if held:

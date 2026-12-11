@@ -8,6 +8,27 @@ description: Use ao enviar um objetivo/trabalho para o Roger pela camada de iní
 O Roger é a camada de FIM (gate → atestado). Esta skill é a camada de INÍCIO:
 transforma um objetivo do Samuel/humano em **brief especificado** que alimenta o Roger.
 
+## Fluxo de entrevista (I3 — entrada para OUTRA pessoa)
+
+Quando o objetivo chega **cru** (pessoa no Telegram, Samuel ditando, delegação),
+não escreva o brief à mão — conduza a entrevista:
+
+```bash
+# 1. esqueleto + as 5 perguntas da fase 1 (stdout JSON puro; avisos no stderr)
+python3 scaffold/corredor/brief_entrevista.py --novo "<objetivo dito pela pessoa>" \
+    --slug <slug> --path <repo> --dominio <dominio>
+# 2. devolva as perguntas à pessoa (campo + pergunta do JSON)
+# 3. com as respostas em JSON: preencha, VALIDE e (opcional) lance
+python3 scaffold/corredor/brief_entrevista.py --preencher <esqueleto.json> <respostas.json> [--launch]
+```
+
+Regras da entrevista:
+- 1 pergunta por vez (ou as 5 juntas se a pessoa pedir); `problema`/`resultado`
+  vazios = brief inválido (fail-closed).
+- O esqueleto nasce com 1 critério `humano` **sem evidência** de propósito: a
+  pessoa PRECISA apontar a prova (screenshot/medição) antes de validar.
+- Nunca inventar resposta pela pessoa; `prazo` em branco = "sem prazo obrigatório".
+
 ## Fluxo (5 passos, cada um fail-closed)
 
 1. **Planejar** — `urdume-planejador.html` (4 fases) ou direto no JSON. O brief
@@ -16,8 +37,11 @@ transforma um objetivo do Samuel/humano em **brief especificado** que alimenta o
 3. **Medir host** — `python3 scaffold/corredor/host_gate.py --json`
    - `cheio` (load<40 e ≥8G): paralelismo 2
    - `economico` (load<120 e ≥2,5G): paralelismo 1, modelo leve
-   - `critico`: ABORTA e registra pendência (correção do Muse: trava adaptativa,
-     senão o intake nunca lançaria neste host).
+   - `aperto` (load<120 e ≥2G): paralelismo 1, modelo leve + **log de exceção
+     obrigatório** (`~/.hermes/state/urdume-intake-excecoes.jsonl`) — autorizado
+     pelo Samuel em 07/12 (card #3556, saída 3)
+   - `critico` (qualquer outro): ABORTA e registra pendência (correção do Muse:
+     trava adaptativa, senão o intake nunca lançaria neste host)
 4. **Gerar config** — `python3 scaffold/corredor/config_gerar.py <brief.json>`
    (aditivo: preserva o config existente, deriva claims dos critérios `claim`,
    idempotente).

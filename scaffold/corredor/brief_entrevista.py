@@ -5,7 +5,8 @@ Dois modos:
   --novo      dado um objetivo cru, monta o ESQUELETO válido do brief e
               imprime as perguntas da fase 1 para o humano responder.
   --preencher aplica as respostas (JSON) ao esqueleto, VALIDA e (opcional)
-              roda o intake (--launch).
+              roda o intake (--launch). Aceita o wrapper do --novo ({"brief": ...})
+              ou o brief cru.
 
 Por que existe: a camada de início precisa de porta de entrada para OUTRA
 pessoa. Ela manda o objetivo em texto; o sistema faz as perguntas certas,
@@ -13,7 +14,7 @@ monta o brief no contrato e entrega ao corredor (urdume-roger-intake).
 
 Uso:
   brief_entrevista.py --novo "objetivo" --slug x --path /caminho --dominio d
-  brief_entrevista.py --preencher <esqueleto.json> <respostas.json> [--launch]
+  brief_entrevista.py --preencher <esq-ou-wrapper.json> --respostas <resp.json> [--launch]
 """
 from __future__ import annotations
 
@@ -124,6 +125,9 @@ def main(argv: list[str]) -> int:
     if a.preencher and a.respostas:
         with open(a.preencher, encoding="utf-8") as fh:
             esq = json.load(fh)
+        # aceita o wrapper do --novo ({"brief": ..., "perguntas": ...}) ou o brief cru
+        if isinstance(esq, dict) and isinstance(esq.get("brief"), dict):
+            esq = esq["brief"]
         with open(a.respostas, encoding="utf-8") as fh:
             resp = json.load(fh)
         b = preencher(esq, resp)

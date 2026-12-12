@@ -73,6 +73,26 @@ def test_cli_novo_imprime_perguntas():
     assert any(p["campo"] == "problema" for p in d["perguntas"])
 
 
+def test_preencher_aceita_wrapper_do_novo():
+    """--novo devolve {"brief":..., "perguntas":...}; --preencher deve aceitar esse wrapper."""
+    import subprocess as sp
+    with tempfile.TemporaryDirectory() as tmp:
+        r = sp.run([sys.executable, os.path.join(AQUI, "brief_entrevista.py"),
+                    "--novo", "objetivo de teste", "--slug", "s", "--path", "/tmp"],
+                   capture_output=True, text=True, timeout=60)
+        wrapper = os.path.join(tmp, "w.json")
+        with open(wrapper, "w", encoding="utf-8") as fh:
+            fh.write(r.stdout)
+        resp = os.path.join(tmp, "r.json")
+        with open(resp, "w", encoding="utf-8") as fh:
+            json.dump(RESPOSTAS_OK, fh)
+        r2 = sp.run([sys.executable, os.path.join(AQUI, "brief_entrevista.py"),
+                     "--preencher", wrapper, "--respostas", resp],
+                    capture_output=True, text=True, timeout=60)
+        assert r2.returncode == 0, r2.stdout + r2.stderr
+        assert "BRIEF VÁLIDO" in r2.stdout
+
+
 def test_cli_preencher_grava_brief():
     with tempfile.TemporaryDirectory() as tmp:
         esq = be.esqueleto("Corrigir o contraste do header para 4.5:1",

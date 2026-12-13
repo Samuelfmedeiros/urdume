@@ -65,9 +65,7 @@ Detalhe em `docs/metrics-piloto.md`.
 
 ```bash
 cd scaffold/corredor
-python3 test_corredor.py     # 13/13
-python3 test_entrevista.py   # 6/6
-python3 test_evidencias.py   # 4/4
+python3 -m pytest test_corredor.py test_entrevista.py test_evidencias.py -q   # 23/23 (13+6+4)
 # no roger-v3: 58/58 no escopo do I2; 148/148 suite completa em janela limpa
 ```
 

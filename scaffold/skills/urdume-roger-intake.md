@@ -96,7 +96,7 @@ com a medição (load/MB) — é card, não silêncio.
 ## Testes
 
 ```bash
-python3 scaffold/corredor/test_corredor.py   # 9 casos: validador, merge, tiers, E2E, approvals canônico
+python3 -m pytest scaffold/corredor/test_corredor.py scaffold/corredor/test_entrevista.py scaffold/corredor/test_evidencias.py -q   # 23 casos: validador, merge, tiers, E2E, approvals canônico, entrevista, evidências
 ```
 
 ## Decidir um approval (como o Samuel)

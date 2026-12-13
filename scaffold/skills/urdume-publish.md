@@ -27,3 +27,30 @@ git push -u origin <branch>
 - Push/autorização: push livre está autorizado (PUSH-LIVRE-25-11), com registro no ledger.
 - **Produto novo à venda (SKU skills-shop, deploy comercial) = card do Samuel.**
 - Nada de restart de serviço aqui (SEM-RESTART-AUTO-26-11).
+
+## Publicar o PACOTE urdume no GitHub (visibilidade) — medido 13/12/2026
+
+Caso diferente do app: aqui o produto É o repositório. Antes de qualquer
+`gh repo edit --visibility public`, o rodão de 3 checagens (todas medidas
+no caso real — run que abriu `Samuelfmedeiros/urdume`):
+
+1. **Segredo no histórico inteiro, não só no HEAD** —
+   `gitleaks detect --source . --no-banner` (varre todos os commits;
+   o sweep do working tree sozinho nao ve commit antigo com chave ja
+   removida).
+2. **Sweep de PII/menções** com o padrão LEAK do `critic_check_*`
+   (dogfooding: o mesmo regex do gate). Ler cada ocorrência e classificar:
+   menção operacional (nome do dono, `~/.hermes/...`, nomes de ferramenta)
+   NAO bloqueia; credencial, path de montagem com dado, ou identificador
+   de maquina bloqueia. Sem leitura linha a linha, a contagem nao decide.
+3. **Licença ANTES de abrir.** Repositório público sem LICENSE tem default
+   legal ambígu; se o conteúdo tem valor comercial (skills vendidas),
+   LICENSE proprietária all-rights-reserved primeiro, `--visibility public`
+   depois. Ordem inversa expõe o material sem proteção declarada.
+
+Fechar (privar) é reversível e barato — `gh repo edit --visibility
+private --accept-visibility-change-consequences`; arquivar/remover não
+são aplicados sem ordem explícita (exclusão é irreversível = aval).
+
+Prova de fechamento: `gh repo view <repo> --json visibility,isPrivate`
+confirmando o estado final.

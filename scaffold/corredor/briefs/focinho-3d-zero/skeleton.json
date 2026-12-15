@@ -1,0 +1,60 @@
+{
+ "brief": {
+  "versao": 1,
+  "objetivo": "Site Ilha do Focinho (focinho.seu.pet) construido do zero pela camada urdume, seguindo o plano GDD anexado, para comparar metodo vs. o focinho 3D existente",
+  "problema": "",
+  "pessoas": "",
+  "prazo": "sem prazo obrigatório",
+  "suposicoes": [],
+  "objetivos": [],
+  "regras": {
+   "sempre": [],
+   "nunca": [],
+   "extremos": []
+  },
+  "escopo": {
+   "dentro": [],
+   "fora": []
+  },
+  "stack": "",
+  "deploy": "",
+  "criterios_aceito": [
+   {
+    "id": "veredito-humano",
+    "tipo": "humano",
+    "passo": "(definir na entrevista)",
+    "evidencia": "",
+    "veredito": "pendente"
+   }
+  ],
+  "human_decisions": [],
+  "alvo": {
+   "projeto_config": "focinho-3d-zero",
+   "path": "/home/samuel/projetos/projetos/focinho-3d-zero",
+   "dominio": "focinho"
+  },
+  "_destino": "/home/samuel/projetos/projetos/focinho-3d-zero"
+ },
+ "perguntas": [
+  {
+   "campo": "problema",
+   "pergunta": "Que problema existe hoje? O que dói?"
+  },
+  {
+   "campo": "resultado",
+   "pergunta": "O que muda quando o problema estiver resolvido?"
+  },
+  {
+   "campo": "pessoas",
+   "pergunta": "Quem é afetado? quem usa? quem decide?"
+  },
+  {
+   "campo": "prazo",
+   "pergunta": "Existe prazo? (se não: 'sem prazo obrigatório')"
+  },
+  {
+   "campo": "suposicoes",
+   "pergunta": "O que você está supondo? de quo depende o projeto?"
+  }
+ ]
+}

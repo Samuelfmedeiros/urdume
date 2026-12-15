@@ -1,0 +1,700 @@
+Peque esse plano que melhorei e melhores
+ainda complete desde com mais detalhes e
+mais completo: Plano Detalhado — Ilha
+Interativa focinho.seu.pet
+
+
+Abaixo está o plano revisado, expandido e
+estruturado como um documento de
+especificação de experiência interativa (GDD
+resumido + Direção de Arte + Especificação
+Técnica). Mantive sua estrutura original, mas
+adicionei seções que faltavam para que ele
+fique implementável (não só conceitual).
+
+
+───
+
+
+1. Visão Geral do Produto
+
+
+
+Item Definição
+Nome do projeto Ilha do Focinho
+(focinho.seu.pet)
+Formato Landing page 3D interativa com scroll
+narrativo (scrollytelling)
+Engine sugerida Three.js + React Three Fiber (ou
+Babylon.js como alternativa)
+Duração da experiência 2–4 min de exploração
+(orgânica)
+Objetivo de negócio Apresentar os serviços do
+pet shop (Sala de Estar, Cozinha, Lavanderia,
+Quintal) + Guias de cuidados
+Tom Acolhedor, lúdico, "fofo mas premium" —
+não infantilizado demais
+Público Tutores de pets 25–45 anos, mobile-first
+
+
+───
+
+
+2. Arquitetura da Ilha e Geometria do Espaço
+
+
+
+2.1 Diagrama Top-Down (revisado)
+[ CÉU / AR ]
+Tucano (Tuco) — voo circular
+Gaivota — poste/telhado
+┌─────────────────────────────
+─────────────────┐
+│ FACHADA DO PET SHOP │
+│ (Galpão profundo — perspectiva 1 ponto) │
+│ Vidro temperado + moldura madeira/tijolo │
+└──────────────────────┬──────
+─────────────────┘
+│
+CORREDOR CENTRAL
+(passarela limpa)
+┌──────────────────────┴──────
+─────────────────┐
+│ ILHA AMPLIADA │
+││
+│ [ZONA ESQUERDA] [CENTRO] [ZONA DIREITA]
+││
+│ • Tamanduá • Caminho • Capivara │
+│ • Papagaio principal • Tatu │
+│ • Cachorro → Pet Shop (cano) │
+│ • Gato (elevado) │
+││
+└─────────────────────────────
+──────────────────┘
+2.2 Geometria do Pet Shop (profundidade focal)
+— expandido
+
+
+· Formato: galpão profundo com perspectiva de
+1 ponto de fuga centralizado no corredor (evita
+distorção lateral).
+· Fachada:
+· 2 portas de vidro temperado (transparência
+~70%, reflexo sutil).
+· Moldura em madeira clara + detalhes em tijolo
+aparente.
+· Toldo retrátil estilizado sobre a entrada
+(identidade visual).
+· Interior visível (backdrop):
+· Balcão de recepção iluminado (luz quente
+~3200K).
+· Bicho interno (animal de recepção) acenando
+— animação em loop de 4s.
+· Prateleiras desfocadas ao fundo (depth of field
+leve).
+· Transição por scroll:
+· 0–40% scroll: câmera parada, cena respirando
+(idle).
+· 40–70% scroll: dolly-in em direção à porta.
+· 70–100% scroll: fade suave → transição para o
+interior (nova cena/câmera).
+
+
+2.3 Ampliação do Diâmetro da Ilha
+
+
+· Raio da base circular +40% em relação ao
+rascunho original.
+· Zonas de "respiro" (≥ 1,5× largura do maior
+animal) entre cada cluster.
+· Grid de posicionamento (unidades relativas,
+origem no centro):
+
+
+Elemento X Y (profundidade) Z (altura)
+Corredor central 0 0 → +6 0
+Tamanduá -5 -1 0
+Papagaio (árvore) -6 -3 +2
+Cachorro (casinha) -3 -2 0
+Gato (pergolado) -4 +1 +2,5
+Capivara (lagoa) +5 -1 0
+Tatu (cano) +6 +1 0
+Pet Shop 0 +7 0
+
+
+───
+
+
+3. Mapeamento de Animais e Interações
+
+
+
+3.1 Tabela expandida
+Animal Setor Animação Trigger / Interação
+Cenário Prioridade
+Tamanduá Frontal Esq. Caminhada lenta +
+focinho no chão (loop 6s) Hover: ergue o
+focinho e "fungа" (partículas) Formigueiro
+decorativo Média
+Papagaio Esq. Superior Vira a cabeça + "repete"
+balão de fala Click: balão com frase do site
+Árvore de copa alta Baixa
+Cachorro Médio Esq. Abana o rabo + deita (loop
+8s) Hover: orelhas reagem Casinha + tigela
+Média
+Gato Esq. Elevado Espreguiça + pisca (loop 5s)
+Click: pula para arranhador vizinho Pergolado/
+arranhador Baixa
+Capivara Frontal Dir. Sentada + orelhas mexendo
+(idle) Hover: "relaxa" e fecha os olhos Mini lagoa
+de pedra Baixa
+Tatu Lateral Dir. Bola + rola pelo duto (loop 4s)
+Click: acelera o loop 2× por 3s Túnel colorido
+Média
+Gaivota Dir. Superior Pousada + olha em volta
+Hover: "grasna" (ícone sonoro) Poste estilizado
+Baixa
+Tucano (Tuco) Aéreo Voo circular suave (padrão
+figura-8) Click: +1 ponto no minigame; foge em
+arco HUD "Cutuca o Tuco" Alta
+Bicho interno Interior Pet Shop Acena (loop 4s)
++ pisca Visível através do vidro Balcão interno
+Média
+
+
+3.2 Regras de interação
+
+
+· Todas as animações têm estado idle (loop
+infinito) — a cena nunca fica parada.
+· Hover = feedback passivo (sutil, sem UI).
+· Click = feedback ativo (pode gerar som,
+partícula ou pontuação).
+· Som: todas as interações têm áudio curto (≤
+0,5s), com mute global no HUD.
+3.3 Regras do minigame "Cutuca o Tuco"
+
+
+· Tucano se move em curva de Bézier contínua
+(não linear).
+· Hitbox: esfera de ~0,4u ao redor do corpo;
+cursor vira "mira fofa" ao entrar.
+· Click: +1 ponto, partícula de penas, som de
+"pio".
+· Escape: após 3 cliques em 10s, o Tucano muda
+a curva de voo (dificuldade).
+· Persistência: recorde salvo em localStorage.
+· Reset: botão no HUD (ícone ↻) — pergunta
+"Zerar recorde?".
+
+
+───
+
+
+4. Estrutura de UI e Navegação Híbrida
+4.1 Card Principal de Conteúdo (Top-Left) —
+especificado
+
+
+Propriedade Valor
+Posição top: 24px; left: 24px
+Largura 320–360px (desktop) / 90vw (mobile)
+Fundo rgba(255,255,255,0.18) + backdrop-filter:
+blur(14px)
+Borda 1px solid rgba(255,255,255,0.35)
+Raio 20px
+Sombra 0 8px 32px rgba(0,0,0,0.12)
+Tipografia Título 24px/700, corpo 15px/400, tag
+11px/600 (uppercase, letter-spacing 0,08em)
+Conteúdo focinho.seu.pet + subtítulo +
+parágrafo + tag de seção
+Zona livre Não cobre Tamanduá / Papagaio
+(verificado no layout)
+
+
+4.2 HUD do Minigame (Top-Right)
+· Pílula compacta: CUTUCA O TUCO — 12 pts ·
+recorde 47
+· Ícone de tucano ao lado do cursor na área de
+voo.
+· Botões: [mute] [reset].
+· Mobile: reduz para ícone + contador (expande
+on tap).
+
+
+4.3 Barra de Navegação dos Setores (Bottom-
+Center)
+
+
+· Barra horizontal flutuante, border-radius: 999px,
+fundo glassmorphism.
+· Botões com estados:
+· default: transparente
+· hover: bg rgba(255,255,255,0.25)
+· active: bg cor da marca + texto branco
+· focus-visible: outline 2px (acessibilidade)
+· Itens: Sala de Estar · Cozinha · Lavanderia ·
+Quintal · Ver os Guias
+· Comportamento: clique → scroll suave até
+seção correspondente (ou modal, se for overlay).
+· Indicador de scroll: mouse/arrow animado
+(bounce 1,5s) + texto Role para entrar no Pet
+Shop.
+
+
+4.4 Novo — Camadas de UI por Profundidade (Z-
+Index Lógico)
+
+
+Camada Z-index Elementos
+Cenário 3D 0 Ilha, animais, pet shop
+Card principal 10 Top-left
+HUD minigame 11 Top-right
+Barra de setores 12 Bottom-center
+Modais / Guias 100 Overlay
+Tooltips 110 Hover hints
+
+
+4.5 Novo — Responsividade
+
+
+· Mobile (< 768px):
+· Card vira bottom sheet colapsável.
+· Barra de setores vira scroll horizontal com
+snap.
+· Minigame: tap-to-hit (sem hover).
+· Câmera 3D: zoom out +10% para caber a ilha.
+· Tablet: layout intermediário (card 280px, HUD
+compacto).
+· Desktop: layout completo.
+· Fallback sem WebGL: imagem estática da ilha
++ lista de links (acessível).
+
+
+───
+
+
+5. NOVO — Identidade Visual e Direção de Arte
+
+
+
+5.1 Paleta de cores
+
+
+Token Hex Uso
+--verde-grama #7CB342 Base da ilha
+--verde-escuro #33691E Sombras de vegetação
+--areia #E8D5B0 Caminhos, calçadas
+--madeira #A0724A Casinha, pergolado, moldura
+--tijolo #C96A4A Detalhes do pet shop
+--azul-céu #BFE3F0 Céu, água
+--vidro rgba(200,230,240,0.6) Portas, lagoa
+--destaque #FF8A3D Botões, acentos, CTA
+--texto #2E2A26 Tipografia principal
+--branco-glass rgba(255,255,255,0.18) UI
+glassmorphism
+
+
+5.2 Tipografia
+
+
+· Títulos: Fraunces (serifada amigável) ou
+Poppins Bold (alternativa)
+· Corpo: Inter / Nunito Sans
+· Fallback: system-ui
+
+
+5.3 Materiais 3D
+· Estilo: low-poly estilizado com sombreamento
+suave (não realista).
+· Texturas: majoritariamente cores chapadas +
+normais sutis (evita peso).
+· Vegetação: folhas em cartões (billboards) com
+alpha test.
+· Água da lagoa: shader simples (cor + normal
+map animado + fresnel).
+
+
+───
+
+
+6. Diretrizes Técnicas para o Render da Próxima
+   Imagem
+
+
+
+6.1 Câmera
+
+
+· Ângulo: isométrico rebaixado, 30°–35° de
+inclinação vertical.
+· FOV: 35°–45° (evita distorção).
+· Posição: levemente deslocada para a direita do
+centro (regra dos terços).
+· Foco: profundidade estendida no pet shop (1
+ponto de fuga).
+
+
+6.2 Distribuição espacial (grid clean)
+
+
+· Centro: limpo, apenas passarela + portas.
+· Periferia Esquerda: Tamanduá + Cachorro +
+Árvore/Papagaio + Gato.
+· Periferia Direita: Capivara + Tatu no cano +
+Lagoa.
+· Topo/Fundo: Pet Shop com recepção visível.
+· Céu: gradiente suave + nuvens estilizadas
+(billboards) + Tucano/gaivota.
+
+
+6.3 Iluminação
+
+
+· Key light: sol direcional (dia ensolarado),
+ângulo ~55°.
+· Fill light: ambiente azulado suave (#BFE3F0,
+intensidade 0,3).
+· Rim light: contorno quente nos animais
+(destaque).
+· Sombras: suaves (PCF soft), não escuras.
+· Cor da luz: #FFF4E0 (quente) + #BFE3F0
+(ambiente).
+
+
+6.4 Pós-processamento (leve)
+
+
+· Bloom sutil (só no sol e no vidro).
+· Depth of field leve (foco no centro, desfoque
+nas bordas).
+· Vignette mínima (direciona o olhar).
+· Evitar: aberração cromática, grain pesado
+(prejudica leitura de animais).
+
+
+───
+7. NOVO — Fluxo do Usuário (User Journey)
+
+
+
+[Landing]
+↓
+Cena idle (câmera parada, animais animados)
+↓
+Usuário lê card principal (focinho.seu.pet)
+↓
+[Scroll começa] → câmera dolly-in
+↓
+Usuário interage com animais (hover/click) —
+opcional
+↓
+Usuário descobre minigame "Cutuca o Tuco"
+(opcional)
+↓
+Usuário clica em uma seção (Sala de Estar /
+Cozinha / ...)
+↓
+Modal/scroll → conteúdo da seção
+↓
+CTA final: "Agende uma visita" / "Ver os Guias"
+7.1 Estados de entrada
+
+
+· First visit: animação de "acordar a ilha" (2s) —
+animais aparecem em sequência.
+· Return visit: cena já montada (sem animação
+de entrada).
+· Deep link: se a URL tiver #cozinha, scroll
+automático + highlight.
+
+
+───
+
+
+8. NOVO — Microinterações e Áudio
+
+
+
+8.1 Microinterações
+
+
+Elemento Microinteração
+Botões de setor Scale 1 → 1,05 + transição de
+cor 200ms
+Card principal Hover → elevação sutil
+(translateY -2px)
+Cursor Vira "mãozinha fofa" (SVG custom) sobre
+animais clicáveis
+Scroll indicator Bounce infinito + fade-out ao
+iniciar scroll
+Tucano Trail de penas ao fugir do clique
+(partículas 0,8s)
+Pontuação Número "pula" ao ganhar ponto
+(scale 1 → 1,3 → 1, 300ms)
+
+
+8.2 Áudio (design)
+
+
+· Trilha: ambiente leve, opcional (mute por
+padrão? Não — ativar só após interação).
+· SFX curtos: pio do tucano, latido abafado,
+miado, "splash" da lagoa, clique de UI.
+· Regra: nenhum áudio toca antes do primeiro
+clique do usuário (política de autoplay).
+· Controle: botão mute global no HUD (top-right).
+
+
+───
+
+
+9. NOVO — Performance e Otimização
+
+
+
+Estratégia Detalhe
+Modelos low-poly < 5k tris por animal; pet shop <
+15k
+Instancing Folhas, pedras, flores da ilha
+(InstancedMesh)
+LOD 2 níveis para o pet shop (distante/próximo)
+Texturas ≤ 1024px, atlas único por bioma
+Shaders Água e céu com shader simples, sem
+ray-tracing
+Carregamento Splash com barra de progresso +
+pré-carregar assets da cena visível
+Mobile Reduzir partículas, desativar DoF,
+sombras em 1 pass
+FPS alvo 60fps desktop / 30fps mobile
+Fallback <noscript> + WebGL não suportado →
+imagem estática + links
+
+
+───
+
+
+10. NOVO — Acessibilidade (a11y)
+
+
+
+· Navegação por teclado: Tab percorre animais e
+botões; Enter/Space ativa.
+· aria-label em todos os botões e animais
+clicáveis.
+· Contraste: mínimo 4.5:1 no texto do card.
+· prefers-reduced-motion: desativa voo do
+tucano e animações de entrada.
+· Alternativa textual: lista de animais + descrição
+do cenário em <details>.
+· Legendas: ícones sonoros indicam sons (sem
+depender só de áudio).
+
+
+───
+
+
+11. NOVO — Conteúdo por Seção (placeholder
+    para copy)
+
+
+
+Seção Título Copy sugerida CTA
+Sala de Estar "Onde o descanso vira rotina"
+Cuidados com o bem-estar do pet em casa Ver
+dicas
+Cozinha "Alimentação que nutre de verdade"
+Guias de ração, petiscos e dietas Ver guias
+Lavanderia "Banho e tosa sem estresse" Dicas
+de higiene e manejo Agendar banho
+Quintal "Espaço para gastar energia"
+Brincadeiras e socialização Ver brinquedos
+Ver os Guias "Biblioteca do Focinho" Artigos
+completos por tema Explorar
+───
+
+
+12. NOVO — Checklist de Entrega (Definition of
+   Done)
+
+
+
+☐ Cena 3D renderiza a 60fps no desktop médio
+☐ 8 animais com animação idle funcionando
+☐ Tucano clicável + pontuação persistente
+☐ Card principal não sobrepõe animais
+☐ Barra de setores navega para as 5 seções
+☐ Fallback sem WebGL funcional
+☐ Responsivo (mobile/tablet/desktop)
+☐ prefers-reduced-motion respeitado
+☐ Áudio só após interação + botão mute
+☐ aria-label em todos os elementos interativos
+☐ Tempo de carregamento < 3s em 4G
+☐ Deep link #secao funcionando
+───
+
+Resumo das principais adições ao seu plano
+
+
+
+1. Seção 5 — Identidade Visual (paleta,
+   tipografia, materiais) — antes ausente.
+2. Seção 7 — User Journey (fluxo de entrada,
+   first/return visit, deep link).
+3. Seção 8 — Microinterações e Áudio (timings
+   e política de autoplay).
+4. Seção 9 — Performance (LOD, instancing,
+   FPS alvo, fallback).
+5. Seção 10 — Acessibilidade (teclado,
+   contraste, reduced-motion).
+6. Seção 11 — Copy placeholder por seção
+   (para o time de conteúdo).
+7. Seção 12 — Checklist de entrega (Definition
+   of Done).
+8. Grid de posicionamento numérico (Seção
+   2.3) para o time 3D.
+9. Regras do minigame (Seção 3.3) — antes só
+   citado.
+10. Z-index lógico + responsividade (Seção 4.4–
+    4.5).
+
+
+
+Quer que eu detalhe alguma seção específica
+(ex.: shader da água, contrato de eventos entre
+React e Three.js, ou wireframe mobile)?
+
+
+Especificação Técnica e GDD Integrado — Ilha
+Interativa focinho.seu.petEste documento
+consolida e expande o Game Design Document
+(GDD) e a Arquitetura de Software da
+experiência 3D interativa da Ilha do Focinho,
+estruturado para guiar diretamente a
+modelagem 3D, o desenvolvimento WebGL/
+React e o design de conversão da plataforma.1.
+Visão Geral do Produto e Objetivos de Negócio|
+Parâmetro | Específicações Técnicas & Negócio
+||---|---|| Nome do Projeto | Ilha do Focinho
+(focinho.seu.pet) || Arquitetura Frontend | Single
+Page Application (SPA) / Scrollytelling 3D em
+WebGL || Core Stack | React 19 + React Three
+Fiber (R3F) + Drei + GSAP ScrollTrigger +
+Zustand + Tailwind CSS || Engine 3D Alt. /
+Fallback | Three.js puro / Canvas 2D render para
+SEO e dispositivos de baixíssimo desempenho ||
+Duração Média da Jornada | 2 a 4 minutos de
+exploração interativa + conversão direta para e-
+commerce/blog || Metas Comerciais | Exposição
+dos 4 setores de produtos (Sala de Estar,
+Cozinha, Lavanderia, Quintal), venda de produtos
+dropshipping/tecnologia pet e retenção via
+gamificação || Tom da Experiência | Acolhedor,
+lúdico, inteligente, clean e dinâmico || Público-
+Alvo Principal | Tutores de pets, entusiastas de
+tecnologia e soluções para animais (Mobile-first
+e Desktop) |2. Arquitetura Espacial, Geometria e
+Matriz de Posicionamento 3D2.1 Diagrama de
+Camadas da Cena [ CÉU / ATMOSFERA 3D ]
+(Tucano Tuco voando em curva de Bézier |
+Gaivota no Poste) │
+┌───────────────┴─────────────
+──┐ │ FACHADA E GALPÃO PET SHOP │ │ -
+Perspectiva 1 Ponto Fuga │ │ - Vidro
+Temperado PBR │ │ - Iluminação Quente
+Interior│
+└───────────────┬─────────────
+──┘ │ CORREDOR CENTRAL (Passarela limpa /
+Eixo Z primário) │
+┌─────────────────────────────
+┴─────────────────────────────
+┐ │ ILHA CIRCULAR AMPLIADA │ │ │ │ [ZONA
+ESQUERDA] [CENTRO] [ZONA DIREITA] │ │ •
+Tamanduá (Yurumi) Caminho Vazio • Capivara │
+│ • Papagaio na Árvore para Câmera • Tatu
+(Cano) │ │ • Cachorro na Casinha Dolly-In •
+Lagoa de Pedra│ │ • Gato no Pergolado │
+└─────────────────────────────
+──────────────────────────────
+┘2.2 Geometria e Transição Espacial do Pet
+Shop * Proporção e Fundo: O galpão adota um
+formato retangular profundo estendido no eixo Z
+positivo (Z = +7.0 a +15.0). A perspectiva de 1
+ponto de fuga alinhada ao centro da tela garante
+zero distorção nas bordas horizontais. *
+Fachada Interativa: * Duas portas duplas de
+vidro temperado (opacity: 0.7, roughness: 0.1,
+metalness: 0.1) com abertura deslizante ou
+pivotante motorizada no scroll (Z = +7.0). *
+Moldura combinando madeira clara (#A0724A)
+e textura de tijolos à vista (#C96A4A). * Toldo
+superior em lona com listras suaves e
+iluminação focada (spotlights direcionais em
+3200\text{K}). * Interior (Backdrop de
+Recepção): * Balcão principal com o Bicho
+Interno de Recepção em animação contínua. *
+Prateleiras de produtos desfocadas ao fundo
+por Depth of Field (DoF) Shader. * Controle de
+Transição da Câmera por Scroll: * 0% – 35%:
+Câmera fixa em visão panorâmica isométrica
+rebaixada (32° inclinação). * 35% – 70%:
+Trajetória Dolly-In da câmera pelo eixo central
+até a fachada. As portas de vidro abrem ao
+atingir 55%. * 70% – 100%: Entrada efetiva no
+galpão com transição cross-fade para o
+ambiente interno dos setores.2.3 Grid Universal
+de Coordenadas da Ilha (Origem X=0, Y=0, Z=0)|
+Elemento do Cenário | X (Horizontal) | Y
+(Profundidade) | Z (Altura) | Raio de Colisão (R)
+||---|---|---|---|---|| Passarela Central | 0.0 | -2.0
+\rightarrow +7.0 | 0.0 | Largura: 2.4\text{u} ||
+Tamanduá (Yurumi) | -5.2 | -1.2 | 0.0 | 0.8\text{u}
+|| Árvore + Papagaio | -6.5 | -3.5 | +2.1 |
+1.2\text{u} || Casinha + Cachorro | -3.8 | -2.4 | 0.0
+| 1.0\text{u} || Pergolado + Gato | -4.5 | +1.5 |
++2.6 | 1.1\text{u} || Lagoa + Capivara | +5.0 | -1.0
+| 0.0 | 1.4\text{u} || Túnel + Tatu | +6.2 | +1.2 | 0.0
+| 0.9\text{u} || Poste + Gaivota | +4.2 | +4.0 | +3.2
+| 0.5\text{u} || Fachada Pet Shop | 0.0 | +7.0 | 0.0
+| Largura: 5.0\text{u} |3. Mapeamento de
+Animais, Animações e Mecânicas de
+Minigame3.1 Tabela de Animações e Triggers
+GLTF| Animal | Animação Idle (Loop) | Trigger
+Hover / MouseOver | Trigger Click / Touch | Som
+Associado ||---|---|---|---|---|| Tamanduá |
+Caminhada lenta em círculo + farejo (6\text{s}) |
+Levanta a cabeça e ergue o focinho | Solta
+pequenas partículas de poeira e fareja rápido |
+Fungado grave || Capivara | Sentada, piscando e
+mexendo a orelha (5\text{s}) | Inclina a cabeça
+levemente | Fecha os olhos em estado de
+relaxamento completo | Som aquático sutil ||
+Tatu | Entra em forma de bola e entra no tubo
+(4\text{s}) | O tubo ganha brilho nas bordas |
+Acelera a velocidade de rotação no tubo em
+2\times por 3\text{s} | Efeito de deslize em duto
+|| Cachorro | Abana o rabo e deita na entrada da
+casa (8\text{s}) | Levanta as orelhas e senta |
+Levanta rápido e dá um salto leve | Latido curto/
+alegre || Gato | Espreguiça-se sobre o pergolado
+(6\text{s}) | Olhos seguem o cursor do mouse |
+Pula para a prateleira ao lado e volta | Miau
+suave || Papagaio | Inclina o corpo e vira a
+cabeça (4\text{s}) | Abertura leve de asas | Abre
+balão de fala com dica/promoção do site |
+Assobio estilizado || Gaivota | Observa o cenário
+do alto do poste (7\text{s}) | Vira 180^\circ no
+próprio eixo | Grasna e bate as asas sem decolar
+| Grasno de praia || Bicho Interno | Acena atrás
+do balcão de recepção (4\text{s}) | Pisca e
+aponta para a porta interior | Abre menu de
+seleção rápida de setores | Sino de loja || Tucano
+Tuco | Voo em curva de Bézier (Figura 8 no céu)
+| Cursor vira mira fofa (alvo) | Dispara minigame:
++1 Ponto e foge em arco rápido | Pio agudo de
+vitória |3.2 Motor do Minigame "Cutuca o Tuco" *
+Trajetória Dinâmica: O Tucano utiliza uma curva
+de Bézier Cúbica 3D B(t) = (1-t)^3 P_0 + 3(1-t)^2 t
+P_1 + 3(1-t) t^2 P_2 + t^3 P_3 controlada por 4
+pontos de controle dinâmicos no espaço aéreo d
+

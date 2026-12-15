@@ -1,0 +1,186 @@
+{
+ "problema": "O focinho atual nasceu sem especificacao: direcao de arte, grid, orcamento de performance e a11y ficaram no improviso, e os gaps apareceram depois (contraste/esclera da arte, ida-e-volta visual). Sem spec, cada ajuste e retrabalho nao-medido. [piloto comparativo: mesmo alvo, com e sem spec]",
+ "resultado": "Site Ilha do Focinho construido do zero pela camada urdume, com os 12 itens do Definition of Done do plano medidos um a um, e comparativo de metodo (tempo objetivo->pronto, rodadas, tokens, contraste) contra o focinho existente.",
+ "pessoas": "Tutores de pets 25-45 anos, mobile-first (plano secao 1 'Publico'). Decide: dono (Samuel). Usa: visitante do focinho.seu.pet.",
+ "prazo": "sem prazo obrigatorio",
+ "suposicoes": [
+  "Assets 3D low-poly dos 8 animais existem ou sao gerados antes do build (plano secao 9: <5k tris/animal).",
+  "WebGL disponivel no alvo; fallback estatico cobre o resto (plano secao 9 'Fallback').",
+  "Copy das 5 secoes ja existe como placeholder (plano secao 11).",
+  "Deploy estatico no mesmo dominio focinho.seu.pet."
+ ],
+ "objetivos": [
+  {
+   "texto": "Ilha 3D renderiza no desktop medio (plano secao 9: 60fps desktop / 30fps mobile)",
+   "prioridade": "alta"
+  },
+  {
+   "texto": "8 animais com animacao idle em loop — a cena nunca fica parada (plano secao 3.2)",
+   "prioridade": "alta"
+  },
+  {
+   "texto": "Minigame Cutuca o Tuco: bezier continuo, hitbox 0.4u, recorde em localStorage, reset no HUD (plano secao 3.3)",
+   "prioridade": "alta"
+  },
+  {
+   "texto": "5 secoes navegaveis (Sala de Estar, Cozinha, Lavanderia, Quintal, Ver os Guias) com deep link #secao (plano secao 4.3/7.1)",
+   "prioridade": "alta"
+  },
+  {
+   "texto": "Acessibilidade: contraste >=4.5:1 no texto do card, teclado/aria-label, prefers-reduced-motion (plano secao 10)",
+   "prioridade": "alta"
+  },
+  {
+   "texto": "Carregamento <3s em 4G com splash de progresso (plano secao 9/12)",
+   "prioridade": "media"
+  }
+ ],
+ "regras": {
+  "sempre": [
+   "Estado idle em loop infinito em toda animacao (plano secao 3.2)",
+   "Z-index logico das camadas de UI: cena 0 / card 10 / HUD 11 / setores 12 / modal 100 / tooltip 110 (plano secao 4.4)",
+   "Som com mute global no HUD (plano secao 4.2/8.2)"
+  ],
+  "nunca": [
+   "Audio antes do primeiro clique do usuario (plano secao 8.2 — politica de autoplay)",
+   "Card principal sobrepondo Tamandua/Papagaio (plano secao 4.1 'Zona livre')",
+   "Aberracao cromatica ou grain pesado no pos-processamento (plano secao 6.4)"
+  ],
+  "extremos": [
+   "Sem WebGL: imagem estatica da ilha + lista de links acessiveis (plano secao 4.5)",
+   "prefers-reduced-motion: desliga voo do tucano e animacoes de entrada (plano secao 10)"
+  ]
+ },
+ "criteria_replace": [
+  {
+   "id": "cena-render-60fps",
+   "tipo": "claim",
+   "passo": "medir fps da cena no desktop medio",
+   "claim": {
+    "tipo": "command",
+    "comando": "cd /home/samuel/projetos/projetos/focinho-3d-zero && npm run test:perf -- --fps"
+   },
+   "veredito": "pendente"
+  },
+  {
+   "id": "oito-animais-idle",
+   "tipo": "claim",
+   "passo": "contar animais com estado idle em loop na cena",
+   "claim": {
+    "tipo": "count",
+    "alvo": "src/animais/*.tsx",
+    "min": 8
+   },
+   "veredito": "pendente"
+  },
+  {
+   "id": "minigame-tuco-persistente",
+   "tipo": "claim",
+   "passo": "pontuar no tucano, recarregar e conferir recorde em localStorage",
+   "claim": {
+    "tipo": "command",
+    "comando": "cd /home/samuel/projetos/projetos/focinho-3d-zero && npm run test:minigame"
+   },
+   "veredito": "pendente"
+  },
+  {
+   "id": "setores-navegaveis",
+   "tipo": "claim",
+   "passo": "os 5 setores existem como componentes de secao",
+   "claim": {
+    "tipo": "count",
+    "alvo": "src/sections/*.tsx",
+    "min": 5
+   },
+   "veredito": "pendente"
+  },
+  {
+   "id": "fallback-sem-webgl",
+   "tipo": "claim",
+   "passo": "existe fallback estatico para sem-WebGL",
+   "claim": {
+    "tipo": "present",
+    "alvo": "src/components/FallbackIlha.tsx"
+   },
+   "veredito": "pendente"
+  },
+  {
+   "id": "responsivo-3-viewports",
+   "tipo": "claim",
+   "passo": "teste de layout em 3 viewports passa",
+   "claim": {
+    "tipo": "command",
+    "comando": "cd /home/samuel/projetos/projetos/focinho-3d-zero && npm run test:viewports"
+   },
+   "veredito": "pendente"
+  },
+  {
+   "id": "reduced-motion",
+   "tipo": "claim",
+   "passo": "prefers-reduced-motion aparece no css/styled",
+   "claim": {
+    "tipo": "occurrences",
+    "alvo": "src/**/*.css",
+    "padrao": "prefers-reduced-motion",
+    "min": 1
+   },
+   "veredito": "pendente"
+  },
+  {
+   "id": "audio-so-apos-interacao",
+   "tipo": "claim",
+   "passo": "nenhum audio antes do 1o clique; mute global implementado",
+   "claim": {
+    "tipo": "present",
+    "alvo": "src/audio/policy.ts"
+   },
+   "veredito": "pendente"
+  },
+  {
+   "id": "aria-label-interativos",
+   "tipo": "claim",
+   "passo": "aria-label em botoes e animais clicaveis",
+   "claim": {
+    "tipo": "occurrences",
+    "alvo": "src/**/*.tsx",
+    "padrao": "aria-label",
+    "min": 12
+   },
+   "veredito": "pendente"
+  },
+  {
+   "id": "contraste-card-4-5",
+   "tipo": "claim",
+   "passo": "contraste do texto do card principal >= 4.5:1",
+   "claim": {
+    "tipo": "command",
+    "comando": "cd /home/samuel/projetos/projetos/focinho-3d-zero && python3 /home/samuel/.hermes/scripts/_mede_olho_chao.py --contraste-card"
+   },
+   "veredito": "pendente"
+  },
+  {
+   "id": "carga-menor-3s-4g",
+   "tipo": "claim",
+   "passo": "orcamento de bundle medido < 3s em 4G",
+   "claim": {
+    "tipo": "command",
+    "comando": "cd /home/samuel/projetos/projetos/focinho-3d-zero && npm run build -- --stats"
+   },
+   "veredito": "pendente"
+  },
+  {
+   "id": "arte-fofo-premium",
+   "tipo": "humano",
+   "passo": " Samuel julga screenshot da ilha montada contra a direcao de arte do plano (secao 5)",
+   "evidencia": "refs/arte-aprovada.png",
+   "veredito": "pendente"
+  },
+  {
+   "id": "paleta-tokens",
+   "tipo": "humano",
+   "passo": "Samuel aprova a paleta de tokens (plano secao 5.1) ou ajusta os hex",
+   "evidencia": "refs/paleta-aprovada.png",
+   "veredito": "pendente"
+  }
+ ]
+}

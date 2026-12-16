@@ -40,6 +40,12 @@ def derivar_claims(brief: dict) -> list[dict]:
         if cl["tipo"] == "command":
             # claim-check espera o campo 'cmd' (medido no codigo, nao 'comando')
             item["cmd"] = cl["comando"]
+            # 15/12/2026: sem esperado_exit/stdout_contem o claim-check da
+            # PASS VAZIO em qualquer saida (medido no piloto F4: repo vazio
+            # com 5 claims command "PASS"). Atravessam do brief.
+            for k in ("esperado_exit", "stdout_contem", "stdout_nao_contem", "timeout"):
+                if cl.get(k) is not None:
+                    item[k] = cl[k]
         else:
             item["alvo"] = cl.get("alvo", "")
             if cl.get("padrao"):

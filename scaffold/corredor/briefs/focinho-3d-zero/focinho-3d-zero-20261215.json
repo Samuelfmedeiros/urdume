@@ -65,7 +65,8 @@
    "passo": "medir fps da cena no desktop medio",
    "claim": {
     "tipo": "command",
-    "comando": "cd /home/samuel/projetos/projetos/focinho-3d-zero && npm run test:perf -- --fps"
+    "comando": "cd /home/samuel/projetos/projetos/focinho-3d-zero && npm run test:perf -- --fps",
+    "esperado_exit": 0
    },
    "veredito": "pendente"
   },
@@ -86,7 +87,8 @@
    "passo": "pontuar no tucano, recarregar e conferir recorde em localStorage",
    "claim": {
     "tipo": "command",
-    "comando": "cd /home/samuel/projetos/projetos/focinho-3d-zero && npm run test:minigame"
+    "comando": "cd /home/samuel/projetos/projetos/focinho-3d-zero && npm run test:minigame",
+    "esperado_exit": 0
    },
    "veredito": "pendente"
   },
@@ -117,7 +119,8 @@
    "passo": "teste de layout em 3 viewports passa",
    "claim": {
     "tipo": "command",
-    "comando": "cd /home/samuel/projetos/projetos/focinho-3d-zero && npm run test:viewports"
+    "comando": "cd /home/samuel/projetos/projetos/focinho-3d-zero && npm run test:viewports",
+    "esperado_exit": 0
    },
    "veredito": "pendente"
   },
@@ -161,7 +164,8 @@
    "passo": "contraste do texto do card principal >= 4.5:1",
    "claim": {
     "tipo": "command",
-    "comando": "cd /home/samuel/projetos/projetos/focinho-3d-zero && python3 /home/samuel/.hermes/scripts/_mede_olho_chao.py --contraste-card"
+    "comando": "cd /home/samuel/projetos/projetos/focinho-3d-zero && npm run test:contraste",
+    "esperado_exit": 0
    },
    "veredito": "pendente"
   },
@@ -171,7 +175,8 @@
    "passo": "orcamento de bundle medido < 3s em 4G",
    "claim": {
     "tipo": "command",
-    "comando": "cd /home/samuel/projetos/projetos/focinho-3d-zero && npm run build -- --stats"
+    "comando": "cd /home/samuel/projetos/projetos/focinho-3d-zero && npm run test:carga",
+    "esperado_exit": 0
    },
    "veredito": "pendente"
   },

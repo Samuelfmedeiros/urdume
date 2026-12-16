@@ -80,10 +80,17 @@ def validar(brief: dict) -> tuple[list[str], dict]:
                     erros.append(f"criterios_aceito[{i}].claim.comando: obrigatório no tipo command")
             elif not str(claim.get("alvo") or "").strip():
                 erros.append(f"criterios_aceito[{i}].claim.alvo: obrigatório no tipo {ct}")
+            # 16/12/2026: contrato REAL do claim-check (verifica()):
+            # count/occurrences comparam com `esperado` (int); count sem
+            # esperado passa com n>0 — exigir esperado aqui evita falso verde.
             if ct in ("count", "occurrences"):
-                if not isinstance(claim.get("n", claim.get("min")), int):
+                if not isinstance(claim.get("esperado"), int):
                     erros.append(
-                        f"criterios_aceito[{i}].claim.n: inteiro obrigatório em count/occurrences")
+                        f"criterios_aceito[{i}].claim.esperado: inteiro obrigatório em {ct}")
+            if ct in ("count", "occurrences", "present", "absent"):
+                if not str(claim.get("padrao") or "").strip():
+                    erros.append(
+                        f"criterios_aceito[{i}].claim.padrao: obrigatório no tipo {ct}")
         else:
             n_humano += 1
             if not str(c.get("evidencia") or "").strip():

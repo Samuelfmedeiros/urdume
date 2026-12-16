@@ -199,6 +199,17 @@
               "stdout_nao_contem": {
                 "type": "string",
                 "description": "tipo=command: substring proibida no stdout"
+              },
+              "esperado": {
+                "type": "integer",
+                "description": "tipo=count/occurrences: valor exato esperado (claim-check)"
+              },
+              "ignorar": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "globs a excluir da contagem"
               }
             }
           },

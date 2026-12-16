@@ -25,8 +25,15 @@ CONFIG_DIR = os.path.expanduser("~/.hermes/config/test-loop")
 
 
 def derivar_claims(brief: dict) -> list[dict]:
-    """brief -> claims no formato do claim-check."""
+    """brief -> claims no formato do claim-check.
+
+    16/12/2026 (piloto F4): campanha roda em WORKTREE; caminho absoluto no
+    comando mede a arvore main e nao a campanha. O lugar certo e `{repo}`
+    (o orquestrador passa `--repo <arvore real>`; ver claim-check.py).
+    Aqui o path do brief vira `{repo}` e `alvo` relativo ganha `{repo}/`.
+    """
     slug = brief["alvo"]["projeto_config"]
+    repo = str((brief.get("alvo") or {}).get("path") or "").rstrip("/")
     claims: list[dict] = []
     for c in brief.get("criterios_aceito", []):
         if c.get("tipo") != "claim":
@@ -39,7 +46,10 @@ def derivar_claims(brief: dict) -> list[dict]:
         }
         if cl["tipo"] == "command":
             # claim-check espera o campo 'cmd' (medido no codigo, nao 'comando')
-            item["cmd"] = cl["comando"]
+            cmd = str(cl["comando"])
+            if repo:
+                cmd = cmd.replace(repo, "{repo}")
+            item["cmd"] = cmd
             # 15/12/2026: sem esperado_exit/stdout_contem o claim-check da
             # PASS VAZIO em qualquer saida (medido no piloto F4: repo vazio
             # com 5 claims command "PASS"). Atravessam do brief.
@@ -47,9 +57,20 @@ def derivar_claims(brief: dict) -> list[dict]:
                 if cl.get(k) is not None:
                     item[k] = cl[k]
         else:
-            item["alvo"] = cl.get("alvo", "")
+            alvo = str(cl.get("alvo", ""))
+            if repo:
+                alvo = alvo.replace(repo, "{repo}")
+                if (alvo and not alvo.startswith(("/", "~", "{repo}"))
+                        and not os.path.isabs(alvo)):
+                    alvo = "{repo}/" + alvo
+            item["alvo"] = alvo
             if cl.get("padrao"):
                 item["padrao"] = cl["padrao"]
+            # 16/12/2026: contrato REAL do claim-check (lido em verifica()):
+            # count/occurrences comparam com `esperado` (nao `n`/`min`).
+            for k in ("esperado", "ignorar"):
+                if cl.get(k) is not None:
+                    item[k] = cl[k]
             if cl.get("n") is not None:
                 item["n"] = cl["n"]
         claims.append(item)
@@ -138,6 +159,48 @@ def mesclar(brief: dict, dry_run: bool = False) -> tuple[dict, list[str]]:
     return cfg, mudancas
 
 
+def claims_path(slug: str) -> str:
+    """Arquivo que o orquestrador vivo procura (loop_orchestrator_unified.py
+    l.126: `CONFIG_DIR/<project>.claims.json`)."""
+    return os.path.join(CONFIG_DIR, f"{slug}.claims.json")
+
+
+def gravar_claims(brief: dict, dry_run: bool = False) -> str | None:
+    """Grava `<slug>.claims.json` junto do config (16/12/2026, medido no F4).
+
+    O intake so escrevia `claims` DENTRO do config; o orquestrador vivo le
+    `<slug>.claims.json` a parte e acusou 'sem arquivo de claims — NÃO
+    VERIFICADO' (log da campanha roger-campaign-focinho-3d-zero-...).
+    Idempotente; .bak datado antes se mudar.
+    """
+    slug = brief["alvo"]["projeto_config"]
+    claims = derivar_claims(brief)
+    path = claims_path(slug)
+    if dry_run or not claims:
+        return path if not dry_run else None
+    novo = {"claims": claims}
+    atual = None
+    if os.path.exists(path):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                atual = json.load(fh)
+        except (OSError, ValueError):
+            atual = None
+    if atual == novo:
+        return path
+    os.makedirs(CONFIG_DIR, exist_ok=True)
+    if os.path.exists(path):
+        bak = path.replace(".json", f".bak-{datetime.now():%Y%m%d-%H%M%S}")
+        shutil.copy2(path, bak)
+        os.chmod(bak, 0o600)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(novo, fh, ensure_ascii=False, indent=2)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, path)
+    return path
+
+
 def gravar(brief: dict, dry_run: bool = False) -> dict:
     slug = brief["alvo"]["projeto_config"]
     cfg, mudancas = mesclar(brief, dry_run=dry_run)
@@ -149,9 +212,10 @@ def gravar(brief: dict, dry_run: bool = False) -> dict:
             json.dump(cfg, fh, ensure_ascii=False, indent=2)
         os.chmod(tmp, 0o600)
         os.replace(tmp, path)
+        gravar_claims(brief, dry_run=False)
     return {"slug": slug, "path": path, "mudancas": mudancas,
             "claims_total": len(cfg.get("claims", [])), "dry_run": dry_run,
-            "config": cfg}
+            "claims_path": claims_path(slug), "config": cfg}
 
 
 if __name__ == "__main__":

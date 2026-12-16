@@ -37,8 +37,13 @@ def coletar(brief: dict, claim_check: str = CLAIM_CHECK) -> dict:
         json.dump({"path": brief["alvo"]["path"], "claims": claims}, tmp)
         caminho = tmp.name
     try:
-        r = subprocess.run([sys.executable, claim_check, "--claims", caminho,
-                            "--json"], capture_output=True, text=True, timeout=1800)
+        # 16/12/2026: claims derivados usam `{repo}` (campanha roda em
+        # worktree). Sem --repo o claim-check reprova placeholder (fail-closed).
+        _cmd = [sys.executable, claim_check, "--claims", caminho, "--json"]
+        _repo = str((brief.get("alvo") or {}).get("path") or "").strip()
+        if _repo:
+            _cmd += ["--repo", _repo]
+        r = subprocess.run(_cmd, capture_output=True, text=True, timeout=1800)
         try:
             saida = json.loads(r.stdout)
         except ValueError:

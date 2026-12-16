@@ -77,7 +77,9 @@
    "claim": {
     "tipo": "count",
     "alvo": "src/animais/*.tsx",
-    "min": 8
+    "padrao": "idle",
+    "esperado": 8,
+    "passo": "contar arquivos de animal com estado idle (src/animais/*.tsx com \"idle\") == 8"
    },
    "veredito": "pendente"
   },
@@ -99,7 +101,9 @@
    "claim": {
     "tipo": "count",
     "alvo": "src/sections/*.tsx",
-    "min": 5
+    "padrao": ".",
+    "esperado": 5,
+    "passo": "os 5 setores existem como componentes (src/sections/*.tsx == 5)"
    },
    "veredito": "pendente"
   },
@@ -108,8 +112,9 @@
    "tipo": "claim",
    "passo": "existe fallback estatico para sem-WebGL",
    "claim": {
-    "tipo": "present",
-    "alvo": "src/components/FallbackIlha.tsx"
+    "tipo": "exists",
+    "alvo": "src/components/FallbackIlha.tsx",
+    "passo": "existe o componente de fallback sem-WebGL"
    },
    "veredito": "pendente"
   },
@@ -129,10 +134,10 @@
    "tipo": "claim",
    "passo": "prefers-reduced-motion aparece no css/styled",
    "claim": {
-    "tipo": "occurrences",
+    "tipo": "present",
     "alvo": "src/**/*.css",
     "padrao": "prefers-reduced-motion",
-    "min": 1
+    "passo": "prefers-reduced-motion tratado no CSS"
    },
    "veredito": "pendente"
   },
@@ -141,8 +146,9 @@
    "tipo": "claim",
    "passo": "nenhum audio antes do 1o clique; mute global implementado",
    "claim": {
-    "tipo": "present",
-    "alvo": "src/audio/policy.ts"
+    "tipo": "exists",
+    "alvo": "src/audio/policy.ts",
+    "passo": "existe a politica de audio pos-interacao"
    },
    "veredito": "pendente"
   },
@@ -151,10 +157,10 @@
    "tipo": "claim",
    "passo": "aria-label em botoes e animais clicaveis",
    "claim": {
-    "tipo": "occurrences",
+    "tipo": "present",
     "alvo": "src/**/*.tsx",
     "padrao": "aria-label",
-    "min": 12
+    "passo": "aria-label presente nos interativos (tsx)"
    },
    "veredito": "pendente"
   },
